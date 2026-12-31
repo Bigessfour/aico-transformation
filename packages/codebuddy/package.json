@@ -9,8 +9,5 @@
   },
   "scripts": {
     "test": "vitest run"
-  },
-  "dependencies": {
-    "@aws-sdk/client-bedrock-runtime": "^3.749.0"
   }
 }
