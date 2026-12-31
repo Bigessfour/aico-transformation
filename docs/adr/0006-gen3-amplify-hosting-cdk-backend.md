@@ -13,7 +13,7 @@ Steve deployed the portal with the **Amplify Gen3 CLI** (`aws amplifygen3`), not
 1. **Hosting:** Keep the Gen3 app `aico-transformation` in account `388691194728` / `us-east-1`, configured via root `amplify.jsonc`.
 2. **Backend:** Deploy staff Cognito + CodeBuddy HTTP API as a **standalone AWS CDK stack** under `infra/cdk/`, with Lambda source in `infra/lambda/codebuddy-advise/` (reuses `packages/codebuddy`).
 3. **Portal config:** Build-time `VITE_*` variables (`VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID`, `VITE_CODEBUDDY_API_URL`, `VITE_AWS_REGION`) instead of `amplify_outputs.json`.
-4. **Secrets:** xAI key in SSM SecureString `/aico-transformation/XAI_API_KEY` (referenced by the stack, never stored in CDK or the repo).
+4. **CodeBuddy LLM:** Amazon Bedrock Grok via Lambda IAM (see [ADR 0007](./0007-codebuddy-bedrock-grok.md)); no xAI API key in the stack.
 5. **Retire:** Remove Gen2 `amplify/`, `amplify.yml`, and committed `amplify_outputs.json`.
 
 ## Portal staff UI

@@ -6,7 +6,7 @@ The portal is a **Gen3 Amplify** static app (`amplify.jsonc`). Staff Cognito and
 
 **Live preview (Steve):** https://preview-5cg6--aico-transformation-36y9s9.amplify.app
 
-See [ADR 0006](./adr/0006-gen3-amplify-hosting-cdk-backend.md).
+See [ADR 0006](./adr/0006-gen3-amplify-hosting-cdk-backend.md) and [ADR 0007](./adr/0007-codebuddy-bedrock-grok.md).
 
 ## Architecture
 
@@ -15,8 +15,18 @@ See [ADR 0006](./adr/0006-gen3-amplify-hosting-cdk-backend.md).
 | Portal static app | Amplify Gen3 (`aws amplifygen3 deploy`) → `apps/portal/dist` |
 | Staff auth | Cognito user pool (CDK) — admin-created users only |
 | CodeBuddy API | API Gateway HTTP API + Lambda `codebuddy-advise` (CDK) |
-| xAI | SSM SecureString `/aico-transformation/XAI_API_KEY` (Lambda read) |
-| xAI model | `XAI_MODEL` on Lambda (CDK context / env at deploy; default `grok-3-mini`) |
+| CodeBuddy LLM | **Amazon Bedrock** Converse API — xAI Grok inference profiles |
+| Default model | `us.xai.grok-4.7` (`BEDROCK_MODEL_ID` on Lambda) |
+
+Allowed inference profiles (IAM + console): `us.xai.grok-4.7`, `global.xai.grok-4.7`, `us.xai.grok-4.6`, `global.xai.grok-4.6`. No xAI API key or SSM secret is required.
+
+## Bedrock model access (Steve — before first CodeBuddy call)
+
+1. Sign in to account **388691194728**, region **us-east-1**.
+2. Open **Amazon Bedrock** → **Model access** (or **Provider access** / **Manage model access**, depending on console version).
+3. Enable **xAI** models you plan to use (at least **Grok 4.7**; optionally Grok 4.6).
+4. If the console prompts for **AWS Marketplace** acceptance for xAI, complete it once as a billing/admin user. The Lambda role does not need separate `aws-marketplace:*` permissions for normal `Converse` after access is granted.
+5. In **Bedrock** → **Inference profiles** (or model catalog), confirm profiles such as `us.xai.grok-4.7` are available in `us-east-1`.
 
 ## Stack outputs (after `cdk deploy`)
 
@@ -26,11 +36,11 @@ See [ADR 0006](./adr/0006-gen3-amplify-hosting-cdk-backend.md).
 | `CognitoUserPoolClientId` | `VITE_COGNITO_CLIENT_ID` |
 | `CodeBuddyApiBaseUrl` | `VITE_CODEBUDDY_API_URL` (no trailing slash) |
 | `AwsRegion` | `VITE_AWS_REGION` (typically `us-east-1`) |
-| `XaiApiKeyParameterName` | `/aico-transformation/XAI_API_KEY` (SSM only) |
+| `BedrockModelId` | Lambda `BEDROCK_MODEL_ID` (informational) |
 
 ## One-time: CDK backend (Steve’s Mac)
 
-Prerequisites: Node 20+, `npm ci` at repo root, AWS CLI profile `codeplatoon`.
+Prerequisites: Node 20+, `npm ci` at repo root, AWS CLI profile `codeplatoon`, **Bedrock model access** (above).
 
 ```bash
 cd /path/to/aico-transformation
@@ -43,38 +53,20 @@ npm ci
 npx cdk bootstrap aws://388691194728/us-east-1 --profile codeplatoon
 ```
 
-Run from `infra/cdk` (or pass `-a`):
+### Deploy stack
 
 ```bash
 cd infra/cdk
-```
-
-### Store xAI API key (never print it)
-
-Export the key in your shell, then write it to SSM without echoing:
-
-```bash
-# Set locally — do not commit; do not paste into Slack
-export XAI_API_KEY='…'
-
-/opt/homebrew/bin/aws ssm put-parameter \
-  --profile codeplatoon \
-  --region us-east-1 \
-  --name /aico-transformation/XAI_API_KEY \
-  --type SecureString \
-  --value "$XAI_API_KEY" \
-  --overwrite
-```
-
-Optional model override at deploy time:
-
-```bash
-cd infra/cdk
-export XAI_MODEL=grok-3-mini   # optional
+# Optional model override (export wins over `cdk.json` context default):
+export BEDROCK_MODEL_ID=us.xai.grok-4.6   # or: -c bedrockModelId=us.xai.grok-4.6
 npx cdk deploy --profile codeplatoon --require-approval never
 ```
 
-Note the **Outputs** at the end.
+Note the **Outputs** at the end. IAM for Bedrock is defined in `infra/cdk/lib/bedrock-grok-permissions.ts` (inference profiles + cross-Region foundation-model ARNs).
+
+The portal Cognito app client uses **SRP / username-password only** (`AllowedOAuthFlowsUserPoolClient: false`) — no hosted UI OAuth redirect.
+
+If an earlier deploy **failed and rolled back**, Cognito may have left a **retained** user pool (same name `aico-transformation-staff`, different ID). A successful redeploy creates a **new** pool; delete the orphaned retained pool in the console when you no longer need it. The CDK stack uses `RemovalPolicy.DESTROY` on the pool while this is a prototype (stack delete can remove the pool when it is not retained).
 
 ### Extra CORS origins
 
@@ -143,7 +135,7 @@ npm run dev:portal
 
 1. Open the Amplify preview URL (or local dev with `.env` set).
 2. Sign in as staff.
-3. Open a ticket → **Ask CodeBuddy** → suggested plan (`POST /codebuddy/advise` with Cognito JWT).
+3. Open a ticket → **Ask CodeBuddy** → suggested plan (`POST /codebuddy/advise` with Cognito JWT → Bedrock Converse).
 
 ## SAML (later)
 
@@ -155,4 +147,4 @@ Add a SAML IdP to the **same** Cognito user pool created by CDK (do not reuse St
 | --- | --- |
 | `SYNCFUSION_LICENSE_KEY` | GitHub Pages manual deploy (optional) |
 
-`XAI_API_KEY` stays in **SSM** in AWS; do not add to GitHub.
+No `XAI_API_KEY` is used by this project after Bedrock cutover.

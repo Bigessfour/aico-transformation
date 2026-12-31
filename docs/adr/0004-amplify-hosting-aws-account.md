@@ -17,7 +17,7 @@ The portal was hosted on GitHub Pages. Leadership wants production hosting in Co
 - Deploy the **Vite portal** and **Amplify Gen 2 backend** (Cognito auth + HTTP API + Lambda) via **Amplify Hosting** connected to this GitHub repository.
 - Use **`amplify.yml`** at the repo root with `appRoot: .`, frontend build of `apps/portal`, and `npx ampx pipeline-deploy` for the backend.
 - **Staff gate:** Cognito user pool authorizer on `POST /codebuddy/advise` (no anonymous invoke).
-- **Secrets:** `XAI_API_KEY` in Amplify secrets; `SYNCFUSION_LICENSE_KEY` as Amplify **environment variable** mapped to `VITE_SYNCFUSION_LICENSE_KEY` at build time.
+- **Build:** `SYNCFUSION_LICENSE_KEY` → `VITE_SYNCFUSION_LICENSE_KEY` at Amplify Gen3 build time. CodeBuddy LLM: Bedrock (see ADR 0007).
 - **GitHub Pages:** workflow retained as **manual `workflow_dispatch` only** so AWS is primary; see [hosting-github-pages.md](../hosting-github-pages.md).
 
 ## Consequences

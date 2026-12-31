@@ -4,7 +4,7 @@ Date: 2025-12-31
 
 ## Status
 
-Accepted
+Accepted (production LLM path superseded by [ADR 0007](./0007-codebuddy-bedrock-grok.md) — Bedrock Grok; `XaiStandInHarness` kept for optional direct xAI dev only)
 
 ## Context
 

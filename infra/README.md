@@ -4,7 +4,7 @@
 
 [`cdk/`](cdk/) deploys Cognito, Lambda, and HTTP API to Code Platoon account `388691194728` / `us-east-1`.
 
-- Lambda handler: [`lambda/codebuddy-advise/handler.ts`](lambda/codebuddy-advise/handler.ts)
+- Lambda handler: [`lambda/codebuddy-advise/handler.ts`](lambda/codebuddy-advise/handler.ts) → Amazon Bedrock Grok (`BedrockGrokStandInHarness`)
 - Deploy guide: [docs/hosting-aws-amplify.md](../docs/hosting-aws-amplify.md)
 
 ```bash
