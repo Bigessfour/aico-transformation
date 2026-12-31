@@ -5,6 +5,7 @@ import type { Ticket } from "./types";
 export interface TicketsDataSource {
   listTickets(): Promise<Ticket[]>;
   updateTicket(ticket: Ticket): Promise<Ticket>;
+  createTicket?(ticket: Ticket): Promise<Ticket>;
 }
 
 export class SampleTicketsDataSource implements TicketsDataSource {
@@ -23,6 +24,11 @@ export class SampleTicketsDataSource implements TicketsDataSource {
     if (idx >= 0) {
       this.tickets[idx] = { ...ticket };
     }
+    return { ...ticket };
+  }
+
+  async createTicket(ticket: Ticket): Promise<Ticket> {
+    this.tickets.push({ ...ticket });
     return { ...ticket };
   }
 }

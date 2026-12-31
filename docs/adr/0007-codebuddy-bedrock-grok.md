@@ -2,27 +2,29 @@
 
 ## Status
 
-Accepted
+Accepted (updated for Julius harness integration)
 
 ## Context
 
 Code Platoon account `388691194728` / `us-east-1` offers xAI Grok through **Amazon Bedrock** inference profiles (`us.xai.grok-4.7`, `global.xai.grok-4.7`, `us.xai.grok-4.6`, `global.xai.grok-4.6`). Direct xAI API keys in SSM are unnecessary operational risk.
 
+Staff portal chat uses Syncfusion **AI AssistView** and **Inline AI Assist** against the same HTTP API.
+
 ## Decision
 
-- **`codebuddy-advise` Lambda** calls **`BedrockRuntimeClient.converse`** with default model **`us.xai.grok-4.7`**.
-- Configure model via Lambda env **`BEDROCK_MODEL_ID`** (CDK context `bedrockModelId` at deploy). Legacy env **`XAI_MODEL`** is still read as a fallback only.
-- **`BedrockGrokStandInHarness`** in `packages/codebuddy` implements **`CodeBuddyHarness`** (stand-in until Julius’s harness).
-- **IAM:** `bedrock:InvokeModel` / `bedrock:InvokeModelWithResponseStream` on the allowed inference-profile ARNs in `us-east-1` plus foundation-model ARNs for cross-Region routes (`infra/cdk/lib/bedrock-grok-permissions.ts`).
-- **Remove** SSM `/aico-transformation/XAI_API_KEY` from stack, docs, and handler.
-- **Model access:** Human enables Grok in the Bedrock console before first invoke (see hosting doc). No xAI API key in the repo or Amplify.
+- **`codebuddy-advise` Lambda** (Python 3.12) runs **Julius’s CodeBuddy harness** (vendored from [AICO-Codebuddy](https://github.com/codeplatoon-devops/AICO-Codebuddy) at the pin in `packages/codebuddy/harness/PINNED_COMMIT`) with workspace profile `packages/codebuddy/workspace/`.
+- Model traffic uses harness provider **`bedrock`** → **`bedrock-runtime` Converse** (default **`us.xai.grok-4.7`**, env **`BEDROCK_MODEL_ID`**). Legacy **`XAI_MODEL`** is still read as a fallback in the handler environment only.
+- TypeScript package `@aico/codebuddy` keeps **types, validation, HTTP client, and board-action parsing** only — no stand-in harness implementations.
+- **IAM:** `bedrock:InvokeModel` / `bedrock:InvokeModelWithResponseStream` on allowed inference-profile ARNs (`infra/cdk/lib/bedrock-grok-permissions.ts`).
+- **No** direct xAI API key in stack, repo, or Amplify.
+- **Board actions:** harness skills may emit a `board-actions` JSON block; the portal shows Syncfusion **tool-call approval** (AI AssistView `requestToolApproval`) before applying local Kanban changes.
 
 ## Consequences
 
-- Re-deploy CDK after changing model or IAM allow list.
-- `XaiStandInHarness` remains in the package for optional direct xAI testing but is **not** used in production Lambda.
-- Supersedes the xAI API key portions of [ADR 0005](./0005-codebuddy-standin-xai.md) and [ADR 0006](./0006-gen3-amplify-hosting-cdk-backend.md).
+- Re-deploy CDK after changing model, IAM, or harness pin.
+- API Gateway HTTP API returns a full JSON body today; the portal **simulates** streaming with `appendResponseText` until Lambda response streaming is wired.
+- Supersedes stand-in portions of [ADR 0005](./0005-codebuddy-standin-xai.md) and xAI key notes in [ADR 0006](./0006-gen3-amplify-hosting-cdk-backend.md).
 
 ## AWS Marketplace
 
-Enabling third-party models in the Bedrock console may prompt a **one-time AWS Marketplace subscription** for the payer account. That is completed in the console by an admin; the Lambda execution role does **not** need `aws-marketplace:*` for normal `Converse` after access is granted. If your organization uses automated subscription flows, consult AWS Bedrock model-access docs for that account.
+Enabling third-party models in the Bedrock console may prompt a **one-time AWS Marketplace subscription** for the payer account. That is completed in the console by an admin; the Lambda execution role does **not** need `aws-marketplace:*` for normal `Converse` after access is granted.
