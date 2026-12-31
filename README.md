@@ -46,7 +46,7 @@ npm run check:cdk
 | **CDK backend (Cognito + API)** | `infra/cdk/` — same doc |
 | GitHub Pages (fallback, manual) | [docs/hosting-github-pages.md](docs/hosting-github-pages.md) |
 
-Gen3 build vars: `SYNCFUSION_LICENSE_KEY`, `VITE_COGNITO_*`, `VITE_CODEBUDDY_API_URL`. xAI key lives in SSM `/aico-transformation/XAI_API_KEY` (never in the browser).
+Gen3 build vars: `SYNCFUSION_LICENSE_KEY`, `VITE_COGNITO_*`, `VITE_CODEBUDDY_API_URL`. CodeBuddy uses **Bedrock Grok** in Lambda (no xAI API key; see [ADR 0007](docs/adr/0007-codebuddy-bedrock-grok.md)).
 
 ## Owner setup (manual)
 

@@ -1,13 +1,9 @@
-import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import {
+  BedrockGrokStandInHarness,
   LIMITS,
   validateTicketAdviceRequest,
-  XaiStandInHarness,
 } from "@aico/codebuddy/server";
-
-const ssm = new SSMClient({});
-let cachedXaiKey: string | undefined;
 
 function allowedOrigins(): string[] {
   return (process.env.ALLOWED_CORS_ORIGINS ?? "")
@@ -42,23 +38,12 @@ const json = (
   body: JSON.stringify(body),
 });
 
-async function resolveXaiApiKey(): Promise<string | undefined> {
-  if (process.env.XAI_API_KEY?.trim()) {
-    return process.env.XAI_API_KEY.trim();
-  }
-  if (cachedXaiKey) return cachedXaiKey;
-  const paramName =
-    process.env.XAI_API_KEY_PARAM_NAME?.trim() ?? "/aico-transformation/XAI_API_KEY";
-  try {
-    const res = await ssm.send(
-      new GetParameterCommand({ Name: paramName, WithDecryption: true }),
-    );
-    cachedXaiKey = res.Parameter?.Value;
-    return cachedXaiKey;
-  } catch (err) {
-    console.error("SSM XAI API key lookup failed", err);
-    return undefined;
-  }
+function bedrockModelId(): string {
+  return (
+    process.env.BEDROCK_MODEL_ID?.trim() ||
+    process.env.XAI_MODEL?.trim() ||
+    "us.xai.grok-4.7"
+  );
 }
 
 export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
@@ -94,21 +79,12 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
     return json(400, { error: validated.error }, origin);
   }
 
-  const apiKey = await resolveXaiApiKey();
-  if (!apiKey) {
-    return json(
-      503,
-      { error: "CodeBuddy is not configured (missing XAI API key parameter)." },
-      origin,
-    );
-  }
-
-  const model = process.env.XAI_MODEL?.trim() || "grok-3-mini";
+  const modelId = bedrockModelId();
   const fields = validated.value;
   const extra = parsed as Record<string, unknown>;
 
   try {
-    const harness = new XaiStandInHarness({ apiKey, model });
+    const harness = new BedrockGrokStandInHarness({ modelId });
     const result = await harness.advise({
       title: fields.title,
       body: fields.body,
@@ -120,6 +96,17 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
     return json(200, result, origin);
   } catch (err) {
     console.error("codebuddy-advise error", err);
+    const message = err instanceof Error ? err.message : "unknown error";
+    if (message.includes("AccessDenied") || message.includes("not authorized")) {
+      return json(
+        503,
+        {
+          error:
+            "CodeBuddy cannot access the Bedrock model. Enable Grok in the Bedrock console and redeploy IAM if needed.",
+        },
+        origin,
+      );
+    }
     return json(502, { error: "CodeBuddy could not complete the request." }, origin);
   }
 };

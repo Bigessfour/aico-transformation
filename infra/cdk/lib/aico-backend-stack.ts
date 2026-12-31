@@ -11,13 +11,13 @@ import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations
 import * as cognito from "aws-cdk-lib/aws-cognito";
 import { Runtime } from "aws-cdk-lib/aws-lambda";
 import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
-import * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
+import { grantBedrockGrokConverse } from "./bedrock-grok-permissions.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "../../..");
 
-const XAI_PARAM_NAME = "/aico-transformation/XAI_API_KEY";
+const DEFAULT_BEDROCK_MODEL_ID = "us.xai.grok-4.7";
 
 export class AicoBackendStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -33,10 +33,11 @@ export class AicoBackendStack extends cdk.Stack {
         "https://preview-5cg6--aico-transformation-36y9s9.amplify.app",
       ];
 
-    const xaiModel =
-      (this.node.tryGetContext("xaiModel") as string | undefined) ??
+    const bedrockModelId =
+      (this.node.tryGetContext("bedrockModelId") as string | undefined) ??
+      process.env.BEDROCK_MODEL_ID ??
       process.env.XAI_MODEL ??
-      "grok-3-mini";
+      DEFAULT_BEDROCK_MODEL_ID;
 
     const userPool = new cognito.UserPool(this, "StaffUserPool", {
       userPoolName: "aico-transformation-staff",
@@ -79,8 +80,7 @@ export class AicoBackendStack extends cdk.Stack {
       projectRoot: repoRoot,
       depsLockFilePath: join(repoRoot, "package-lock.json"),
       environment: {
-        XAI_API_KEY_PARAM_NAME: XAI_PARAM_NAME,
-        XAI_MODEL: xaiModel,
+        BEDROCK_MODEL_ID: bedrockModelId,
         ALLOWED_CORS_ORIGINS: corsOrigins.join(","),
       },
       bundling: {
@@ -90,12 +90,7 @@ export class AicoBackendStack extends cdk.Stack {
       },
     });
 
-    const xaiParam = ssm.StringParameter.fromSecureStringParameterAttributes(
-      this,
-      "XaiApiKeyParam",
-      { parameterName: XAI_PARAM_NAME },
-    );
-    xaiParam.grantRead(adviseFn);
+    grantBedrockGrokConverse(adviseFn, { account: this.account, region: this.region });
 
     const authorizer = new HttpUserPoolAuthorizer("StaffJwtAuthorizer", userPool, {
       userPoolClients: [userPoolClient],
@@ -138,9 +133,9 @@ export class AicoBackendStack extends cdk.Stack {
       value: this.region,
       exportName: "AicoAwsRegion",
     });
-    new cdk.CfnOutput(this, "XaiApiKeyParameterName", {
-      value: XAI_PARAM_NAME,
-      description: "SSM SecureString — set before first CodeBuddy call",
+    new cdk.CfnOutput(this, "BedrockModelId", {
+      value: bedrockModelId,
+      description: "Bedrock inference profile used by CodeBuddy Lambda (override via CDK context bedrockModelId)",
     });
   }
 }

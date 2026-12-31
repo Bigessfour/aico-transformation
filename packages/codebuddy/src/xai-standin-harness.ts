@@ -1,9 +1,6 @@
 import type { CodeBuddyHarness, TicketAdviceRequest, TicketAdviceResponse } from "./types.js";
 import { LIMITS } from "./limits.js";
-
-const SYSTEM_PROMPT = `You are CodeBuddy, a staff assistant for an instructor/TA portal.
-You help triage and plan work on GitHub tickets. You never handle student grades or personal data.
-Respond with concise next steps: triage notes, suggested breakdown, risks, and what to confirm with a human before changing GitHub Issues.`;
+import { CODEBUDDY_SYSTEM_PROMPT, formatTicketAdviceUserMessage } from "./prompt.js";
 
 export interface XaiStandInHarnessOptions {
   apiKey: string;
@@ -23,15 +20,7 @@ export class XaiStandInHarness implements CodeBuddyHarness {
   }
 
   async advise(request: TicketAdviceRequest): Promise<TicketAdviceResponse> {
-    const userContent = [
-      `Title: ${request.title}`,
-      `Type: ${request.type ?? "unknown"}`,
-      `Status: ${request.status ?? "unknown"}`,
-      `Priority: ${request.priority ?? "unknown"}`,
-      `Labels: ${(request.labels ?? []).join(", ") || "none"}`,
-      "",
-      request.body,
-    ].join("\n");
+    const userContent = formatTicketAdviceUserMessage(request);
 
     const res = await this.fetchFn("https://api.x.ai/v1/chat/completions", {
       method: "POST",
@@ -42,7 +31,7 @@ export class XaiStandInHarness implements CodeBuddyHarness {
       body: JSON.stringify({
         model: this.model,
         messages: [
-          { role: "system", content: SYSTEM_PROMPT },
+          { role: "system", content: CODEBUDDY_SYSTEM_PROMPT },
           { role: "user", content: userContent },
         ],
         max_tokens: LIMITS.maxResponseTokens,

@@ -1,25 +1,24 @@
-# CodeBuddy integration package
+# `@aico/codebuddy`
 
-Julius Bautista’s harness will plug in here. Until then, this package defines the **`CodeBuddyHarness`** interface and ships:
+Shared types, limits, HTTP client, and **stand-in** harnesses for the staff portal.
 
-| Module | Role |
+| Export | Role |
 | --- | --- |
-| `XaiStandInHarness` | Server stand-in calling xAI (`server` entry) |
-| `CodeBuddyHttpClient` | Browser client → Amplify HTTP API |
-| `validateTicketAdviceRequest` / `LIMITS` | Shared validation |
-
-## Interface
+| `CodeBuddyHarness` | Interface Julius’s harness will implement |
+| `BedrockGrokStandInHarness` | **Production** Lambda path — Bedrock `Converse` (xAI Grok inference profiles) |
+| `XaiStandInHarness` | Optional direct xAI HTTP API (local/dev only; not deployed) |
+| `CodeBuddyHttpClient` | Browser → API Gateway with auth headers |
 
 ```ts
 import type { CodeBuddyHarness, TicketAdviceRequest } from "@aico/codebuddy";
 ```
 
-Julius’s implementation should replace `XaiStandInHarness` in the Lambda handler while keeping the HTTP contract and auth gate.
+Julius’s implementation should replace `BedrockGrokStandInHarness` in the Lambda handler while keeping the HTTP contract and auth gate.
 
-## Local tests
+## Tests
 
 ```bash
 npm run test --workspace=@aico/codebuddy
 ```
 
-See [ADR 0005](../../docs/adr/0005-codebuddy-standin-xai.md).
+See [ADR 0005](../../docs/adr/0005-codebuddy-standin-xai.md) and [ADR 0007](../../docs/adr/0007-codebuddy-bedrock-grok.md).

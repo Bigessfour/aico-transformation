@@ -9,7 +9,6 @@
     "diff": "cdk diff"
   },
   "dependencies": {
-    "@aws-sdk/client-ssm": "^3.749.0",
     "aws-cdk-lib": "^2.187.0",
     "constructs": "^10.4.2"
   },
