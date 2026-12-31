@@ -16,6 +16,17 @@ const backend = defineBackend({
   codebuddyAdvise,
 });
 
+/** Set `XAI_MODEL` on the Amplify Hosting branch before deploy; read during `ampx pipeline-deploy`. */
+backend.codebuddyAdvise.addEnvironment(
+  "XAI_MODEL",
+  process.env.XAI_MODEL ?? "grok-3-mini",
+);
+
+const { cfnUserPool } = backend.auth.resources.cfnResources;
+cfnUserPool.addPropertyOverride("AdminCreateUserConfig", {
+  AllowAdminCreateUserOnly: true,
+});
+
 const apiStack = backend.createStack("codebuddy-api-stack");
 
 const userPoolAuthorizer = new HttpUserPoolAuthorizer("StaffUserPoolAuthorizer", backend.auth.resources.userPool, {

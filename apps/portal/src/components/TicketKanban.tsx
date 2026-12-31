@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   KanbanComponent,
   ColumnsDirective,
@@ -42,6 +42,7 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
   const [buddyPlan, setBuddyPlan] = useState<string | null>(null);
   const [buddyLoading, setBuddyLoading] = useState(false);
   const [buddyError, setBuddyError] = useState<string | null>(null);
+  const buddyRequestTicketId = useRef<string | null>(null);
 
   useEffect(() => {
     void dataSource.listTickets().then(setTickets);
@@ -111,6 +112,8 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
 
   const askCodeBuddy = async () => {
     if (!selected) return;
+    const ticketId = selected.Id;
+    buddyRequestTicketId.current = ticketId;
     const api = codebuddyApiUrl();
     if (!api) {
       setBuddyError("CodeBuddy API URL is not configured. Deploy the Amplify backend first.");
@@ -146,11 +149,17 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
         status: selected.Status,
         priority: selected.Priority,
       });
-      setBuddyPlan(res.plan);
+      if (buddyRequestTicketId.current === ticketId) {
+        setBuddyPlan(res.plan);
+      }
     } catch (err) {
-      setBuddyError(err instanceof Error ? err.message : "CodeBuddy request failed");
+      if (buddyRequestTicketId.current === ticketId) {
+        setBuddyError(err instanceof Error ? err.message : "CodeBuddy request failed");
+      }
     } finally {
-      setBuddyLoading(false);
+      if (buddyRequestTicketId.current === ticketId) {
+        setBuddyLoading(false);
+      }
     }
   };
 

@@ -16,7 +16,8 @@ export class CodeBuddyHttpClient implements CodeBuddyHarness {
   constructor(options: CodeBuddyHttpClientOptions) {
     this.apiBaseUrl = options.apiBaseUrl.replace(/\/$/, "");
     this.getAuthHeaders = options.getAuthHeaders;
-    this.fetchFn = options.fetchImpl ?? fetch;
+    const baseFetch = options.fetchImpl ?? fetch.bind(globalThis);
+    this.fetchFn = baseFetch;
   }
 
   async advise(request: TicketAdviceRequest): Promise<TicketAdviceResponse> {

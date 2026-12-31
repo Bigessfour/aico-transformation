@@ -19,7 +19,7 @@ export class XaiStandInHarness implements CodeBuddyHarness {
   constructor(options: XaiStandInHarnessOptions) {
     this.apiKey = options.apiKey;
     this.model = options.model;
-    this.fetchFn = options.fetchImpl ?? fetch;
+    this.fetchFn = options.fetchImpl ?? fetch.bind(globalThis);
   }
 
   async advise(request: TicketAdviceRequest): Promise<TicketAdviceResponse> {

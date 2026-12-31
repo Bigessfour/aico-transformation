@@ -24,7 +24,7 @@
    - **Backend:** Amplify Gen 2 (`ampx pipeline-deploy`)
 5. **Environment variables** (Amplify → App → Hosting → Environment variables):
    - `SYNCFUSION_LICENSE_KEY` — Syncfusion Community license (frontend build)
-   - `XAI_MODEL` — optional override (default in code: `grok-3-mini`)
+   - `XAI_MODEL` — optional; applied to Lambda at **deploy** time (default `grok-3-mini` if unset)
 6. **Secrets** (Amplify → App → **Secret management** or Gen 2 sandbox secrets):
    - `XAI_API_KEY` — xAI API key (**never** commit or put in Vite env)
 7. **Staff SAML (recommended, match Study Helper):** In Cognito user pool (created by Amplify), add **SAML identity provider** for IAM Identity Center using a **new** app integration — do not reuse the Study Helper user pool or client IDs. Document metadata URL in a ticket after first deploy.
