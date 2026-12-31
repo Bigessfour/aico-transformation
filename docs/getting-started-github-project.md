@@ -42,7 +42,7 @@ Run the **Sync labels** workflow once (Actions → Sync labels → Run workflow)
 
 ## 6. Next integration step (M1 → M2)
 
-The portal currently uses **example ticket data**. To connect GitHub:
+The portal Kanban starts **empty** until issue **#9** connects GitHub. To wire Issues + Project:
 
 1. Create a GitHub App or OAuth flow with `read:project` / `project` and `repo` scopes (decision deferred; document in a ticket).
 2. Implement `GitHubTicketsDataSource` in `apps/portal/src/tickets/` implementing `TicketsDataSource`.

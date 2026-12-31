@@ -1,6 +1,6 @@
 # Staff portal (`apps/portal`)
 
-Vite + React + TypeScript shell with a Syncfusion Kanban board over example tickets.
+Vite + React + TypeScript shell with a Syncfusion Kanban board (empty until GitHub Issues sync in #9).
 
 ## Environment
 
@@ -16,7 +16,7 @@ npm run build
 
 ## Ticket data
 
-`src/tickets/dataSource.ts` defines `TicketsDataSource`. M1 uses `SampleTicketsDataSource`. A future `GitHubTicketsDataSource` will call GitHub Issues/Projects APIs — see [docs/getting-started-github-project.md](../../docs/getting-started-github-project.md) and [docs/vision.md](../../docs/vision.md).
+`src/tickets/dataSource.ts` defines `TicketsDataSource`. The portal ships with an empty `InMemoryTicketsDataSource`; [issue #9](https://github.com/codeplatoon-devops/aico-transformation/issues/9) will add `GitHubTicketsDataSource` for Issues/Projects — see [docs/getting-started-github-project.md](../../docs/getting-started-github-project.md).
 
 ## CodeBuddy + staff auth
 

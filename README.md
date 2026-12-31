@@ -26,7 +26,7 @@ cp apps/portal/.env.example apps/portal/.env
 npm run dev:portal
 ```
 
-Open the URL Vite prints (usually `http://localhost:5173`). The board uses **fictional example tickets** until GitHub auth is implemented.
+Open the URL Vite prints (usually `http://localhost:5173`). The Kanban board starts **empty** until [issue #9](https://github.com/codeplatoon-devops/aico-transformation/issues/9) connects GitHub Issues + Project.
 
 ## Checks
 
