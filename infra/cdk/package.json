@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "synth": "cdk synth",
+    "assert:synth": "node scripts/assert-synth.mjs",
+    "check": "npm run synth && npm run assert:synth",
     "deploy": "cdk deploy",
     "diff": "cdk diff"
   },

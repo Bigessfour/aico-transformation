@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "check:structure": "node scripts/check-feature-structure.mjs",
-    "check:cdk": "npm run synth --workspace=@aico/infra-cdk",
+    "check:cdk": "npm run check --workspace=@aico/infra-cdk",
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present && npm run test:features",
     "test:features": "vitest run --config vitest.features.config.ts",

@@ -63,6 +63,10 @@ npx cdk deploy --profile codeplatoon --require-approval never
 
 Note the **Outputs** at the end. IAM for Bedrock is defined in `infra/cdk/lib/bedrock-grok-permissions.ts` (inference profiles + cross-Region foundation-model ARNs).
 
+The portal Cognito app client uses **SRP / username-password only** (`AllowedOAuthFlowsUserPoolClient: false`) — no hosted UI OAuth redirect.
+
+If an earlier deploy **failed and rolled back**, Cognito may have left a **retained** user pool (same name `aico-transformation-staff`, different ID). A successful redeploy creates a **new** pool; delete the orphaned retained pool in the console when you no longer need it. The CDK stack uses `RemovalPolicy.DESTROY` on the pool while this is a prototype (stack delete can remove the pool when it is not retained).
+
 ### Extra CORS origins
 
 Default `cdk.json` context includes localhost and the current preview URL. To add production or new preview URLs:

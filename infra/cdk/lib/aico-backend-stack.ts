@@ -41,6 +41,8 @@ export class AicoBackendStack extends cdk.Stack {
 
     const userPool = new cognito.UserPool(this, "StaffUserPool", {
       userPoolName: "aico-transformation-staff",
+      /** Prototype stack — pool is replaceable; a failed deploy may leave a retained pool in the account until removed manually. */
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
       selfSignUpEnabled: false,
       signInAliases: { email: true },
       autoVerify: { email: true },
@@ -65,11 +67,9 @@ export class AicoBackendStack extends cdk.Stack {
       generateSecret: false,
       preventUserExistenceErrors: true,
     });
+    // Amplify Auth uses USER_SRP / USER_PASSWORD — no hosted UI / OAuth redirect.
     const cfnClient = userPoolClient.node.defaultChild as cognito.CfnUserPoolClient;
-    cfnClient.allowedOAuthFlows = [];
-    cfnClient.allowedOAuthScopes = [];
-    cfnClient.callbackUrLs = [];
-    cfnClient.supportedIdentityProviders = ["COGNITO"];
+    cfnClient.allowedOAuthFlowsUserPoolClient = false;
 
     const adviseFn = new NodejsFunction(this, "CodebuddyAdviseFn", {
       entry: join(repoRoot, "infra/lambda/codebuddy-advise/handler.ts"),
