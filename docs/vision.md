@@ -6,7 +6,7 @@ Stephen McKitrick’s project lives in the Code Platoon DevOps organization: [co
 
 **Code Platoon is not the official owner** of this repository unless it later adopts the project. This is Stephen’s personal transformation initiative, shared with collaborators.
 
-There is **no student data** in the project now, and student data is not in scope. Development uses example tickets only.
+There is **no student data** in the project now, and student data is not in scope. Work is tracked as GitHub Issues (#8–#17); the portal board fills in with issue #9.
 
 An **MVP** (minimum viable product) is the smallest first version that’s useful enough to try. A **ticket** is a record of one piece of work or one problem. Two guides ship with the MVP: a framework for adding features ([CONTRIBUTING.md](../CONTRIBUTING.md)) and rules for organizing files (same document), so the repository stays organized as leadership adds to it.
 
