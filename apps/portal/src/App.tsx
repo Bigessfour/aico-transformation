@@ -28,7 +28,7 @@ export default function App() {
       </main>
       <footer className="app-footer">
         Personal transformation project · Example data only · See{" "}
-        <a href="https://github.com/Bigessfour/aico-transformation/blob/main/docs/getting-started-github-project.md">
+        <a href="https://github.com/codeplatoon-devops/aico-transformation/blob/main/docs/getting-started-github-project.md">
           GitHub Project setup
         </a>
       </footer>

@@ -2,7 +2,7 @@
 
 This project gives leadership — TAs and instructors — one place to decide what to build and to build it together. We start with only two things: Julius Bautista’s CodeBuddy harness (integrated from a separate private repository) and a ticket/issue tracker. Once those work, leadership uses the ticket system itself to propose, choose, and build the features it wants.
 
-Stephen McKitrick’s personal repository, [Bigessfour/aico-transformation](https://github.com/Bigessfour/aico-transformation), holds this private project. It can be transferred to a Code Platoon organization if Code Platoon adopts it. Julius’s CodeBuddy stays at the center, building on tools already made in AICO-Instructor-Tools.
+Stephen McKitrick’s project lives in the Code Platoon DevOps organization: [codeplatoon-devops/aico-transformation](https://github.com/codeplatoon-devops/aico-transformation) (redirects from the original `Bigessfour` fork). The staff portal is hosted on **AWS Amplify Gen3** with a **CDK** Cognito/API backend (see [hosting-aws-amplify.md](hosting-aws-amplify.md)). Julius’s CodeBuddy stays at the center, building on tools already made in AICO-Instructor-Tools.
 
 **Code Platoon is not the official owner** of this repository unless it later adopts the project. This is Stephen’s personal transformation initiative, shared with collaborators.
 
