@@ -37,6 +37,17 @@ npm run test --workspace=@aico/portal
 npm run build --workspace=@aico/portal
 ```
 
+## Hosting on GitHub Pages
+
+After merge to `main`, the portal deploys to **https://bigessfour.github.io/aico-transformation/** via GitHub Actions.
+
+One-time steps:
+
+1. **Settings → Pages → Source:** GitHub Actions
+2. **Settings → Secrets and variables → Actions:** add `SYNCFUSION_LICENSE_KEY` (optional; omit to build with the Syncfusion trial banner)
+
+Details: [docs/hosting-github-pages.md](docs/hosting-github-pages.md).
+
 ## Owner setup (manual)
 
 1. Create the GitHub Project and fields — [docs/getting-started-github-project.md](docs/getting-started-github-project.md)
