@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
-@source "../../../features/staff-auth/src/**/*.{ts,tsx}";
+/* Paths are relative to this file (`apps/portal/src/styles/`). */
+@source "../**/*.{ts,tsx}";
+@source "../../../../features/staff-auth/src/**/*.{ts,tsx}";
 
 @theme {
   --color-primary-400: #60a5fa;

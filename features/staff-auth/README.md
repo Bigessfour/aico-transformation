@@ -27,6 +27,8 @@ Demo-only pieces removed: public sign-up, social sign-in, and “remember me” 
 
 `@aico/feature-staff-auth` — imported by `apps/portal/src/auth/StaffAuthGate.tsx`.
 
+**Production CSS:** Tailwind utilities in this package are listed in `apps/portal/src/styles/tailwind.css` via `@source` (monorepo path to `features/staff-auth/src`). The portal build runs `scripts/assert-staff-auth-tailwind.mjs` so a bad `@source` path cannot ship again.
+
 ## Tests
 
 ```bash
