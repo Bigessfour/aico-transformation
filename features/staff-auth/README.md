@@ -1,0 +1,34 @@
+# Staff authentication UI (Cognito)
+
+Staff sign-in screens for the AICO portal: sign in, new-password challenge, email confirmation, and forgot/reset password. Wired to Amazon Cognito via Amplify Auth in `apps/portal` (no demo placeholders).
+
+## UI blocks (Essential UI Kit for React)
+
+Tailwind layouts are adapted from Syncfusion’s free, open-source **Essential UI Kit for React**:
+
+| Screen | Source block (Tailwind variant) | GitHub path |
+| --- | --- | --- |
+| Sign in | **signin-1** | [`ui-blocks/.../signin/signin-1/page.tsx`](https://github.com/syncfusion/essential-ui-kit-for-react/blob/master/ui-blocks/src/app/blocks-section/signin/signin-1/page.tsx) |
+| Forgot password | **forgot-password-1** | [`ui-blocks/.../forgot-password/forgot-password-1/page.tsx`](https://github.com/syncfusion/essential-ui-kit-for-react/blob/master/ui-blocks/src/app/blocks-section/forgot-password/forgot-password-1/page.tsx) |
+| Set new password (admin invite) | Derived from **signin-1** Tailwind layout | Same signin-1 file |
+| Reset password (code + new password) | Derived from **forgot-password-1** | forgot-password-1 + extra fields |
+| Confirm sign-up | Derived from **forgot-password-1** (verification code) | forgot-password-1 |
+
+Gallery: https://ej2.syncfusion.com/react/essential-ui-kit/blocks/signin
+
+### License
+
+- **Block markup/layout** (HTML/CSS structure in this feature): free to use per the [Essential UI Kit for React](https://github.com/syncfusion/essential-ui-kit-for-react) repository.
+- **Syncfusion React components** (`@syncfusion/ej2-react-inputs`, `@syncfusion/ej2-react-buttons`, etc.): require a [Syncfusion license](https://www.syncfusion.com/sales/products) (this project uses the Community license via `VITE_SYNCFUSION_LICENSE_KEY`).
+
+Demo-only pieces removed: public sign-up, social sign-in, and “remember me” (not used with Cognito in this flow).
+
+## Package
+
+`@aico/feature-staff-auth` — imported by `apps/portal/src/auth/StaffAuthGate.tsx`.
+
+## Tests
+
+```bash
+npm run test:features
+```

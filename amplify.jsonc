@@ -1,0 +1,12 @@
+{
+  "name": "aico-transformation",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "export VITE_SYNCFUSION_LICENSE_KEY=$SYNCFUSION_LICENSE_KEY && export VITE_COGNITO_USER_POOL_ID=$VITE_COGNITO_USER_POOL_ID && export VITE_COGNITO_CLIENT_ID=$VITE_COGNITO_CLIENT_ID && export VITE_CODEBUDDY_API_URL=$VITE_CODEBUDDY_API_URL && export VITE_AWS_REGION=$VITE_AWS_REGION && npm run build --workspace=@aico/portal",
+    "output_directory": "apps/portal/dist"
+  }
+}

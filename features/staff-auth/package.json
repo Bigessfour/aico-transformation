@@ -1,0 +1,18 @@
+{
+  "name": "@aico/feature-staff-auth",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@syncfusion/ej2-react-buttons": "36.1.30",
+    "@syncfusion/ej2-react-inputs": "36.1.30",
+    "@syncfusion/ej2-tailwind3-theme": "36.1.30"
+  }
+}

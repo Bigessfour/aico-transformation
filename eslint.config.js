@@ -24,7 +24,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    ignores: ["**/dist/**", "**/node_modules/**", "apps/portal/dist/**"],
+    ignores: ["**/dist/**", "**/node_modules/**", "apps/portal/dist/**", "infra/cdk/cdk.out/**"],
   },
   {
     files: ["**/*.{js,mjs,cjs,ts,tsx}"],

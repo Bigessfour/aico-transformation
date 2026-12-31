@@ -20,5 +20,5 @@ npm run build
 
 ## CodeBuddy + staff auth
 
-- **Ask CodeBuddy** on the ticket detail panel calls the Amplify HTTP API (`packages/codebuddy` client).
-- Staff sign-in uses Cognito from `amplify_outputs.json` (see [docs/hosting-aws-amplify.md](../../docs/hosting-aws-amplify.md)).
+- **Ask CodeBuddy** on the ticket detail panel calls the CDK HTTP API (`packages/codebuddy` client) with a Cognito JWT.
+- Staff sign-in UI is `features/staff-auth/` (Syncfusion Essential UI Kit Tailwind blocks + Cognito). Configure `VITE_COGNITO_*` and `VITE_CODEBUDDY_API_URL` (see [docs/hosting-aws-amplify.md](../../docs/hosting-aws-amplify.md)).

@@ -1,0 +1,11 @@
+{
+  "app": "npx tsx bin/aico-backend.ts",
+  "watch": {
+    "include": ["**"],
+    "exclude": ["README.md", "cdk*.json", "**/*.d.ts", "**/*.js", "tsconfig.json", "node_modules", "cdk.out"]
+  },
+  "context": {
+    "xaiModel": "grok-3-mini",
+    "corsOrigins": "http://localhost:5173,http://localhost:4173,https://preview-5cg6--aico-transformation-36y9s9.amplify.app"
+  }
+}

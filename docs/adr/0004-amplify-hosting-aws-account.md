@@ -2,9 +2,11 @@
 
 Date: 2025-12-31
 
+> **Partially superseded** by [ADR 0006](./0006-gen3-amplify-hosting-cdk-backend.md): hosting is Amplify **Gen3** static; backend is **CDK**, not Gen2 `ampx`.
+
 ## Status
 
-Accepted
+Accepted (Gen2 backend retired; see ADR 0006)
 
 ## Context
 
