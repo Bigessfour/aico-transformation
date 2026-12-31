@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@source "../../../features/staff-auth/src/**/*.{ts,tsx}";
+
 @theme {
   --color-primary-400: #60a5fa;
   --color-primary-600: #2563eb;

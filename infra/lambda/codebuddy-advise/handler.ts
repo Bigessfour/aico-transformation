@@ -49,11 +49,16 @@ async function resolveXaiApiKey(): Promise<string | undefined> {
   if (cachedXaiKey) return cachedXaiKey;
   const paramName =
     process.env.XAI_API_KEY_PARAM_NAME?.trim() ?? "/aico-transformation/XAI_API_KEY";
-  const res = await ssm.send(
-    new GetParameterCommand({ Name: paramName, WithDecryption: true }),
-  );
-  cachedXaiKey = res.Parameter?.Value;
-  return cachedXaiKey;
+  try {
+    const res = await ssm.send(
+      new GetParameterCommand({ Name: paramName, WithDecryption: true }),
+    );
+    cachedXaiKey = res.Parameter?.Value;
+    return cachedXaiKey;
+  } catch (err) {
+    console.error("SSM XAI API key lookup failed", err);
+    return undefined;
+  }
 }
 
 export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {

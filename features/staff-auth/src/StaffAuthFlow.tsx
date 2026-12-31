@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
-import { TextBoxComponent } from "@syncfusion/ej2-react-inputs";
+import { StaffTextBox } from "./blocks/StaffTextBox";
 import "@syncfusion/ej2-tailwind3-theme/styles/button/index.css";
 import "@syncfusion/ej2-tailwind3-theme/styles/input/index.css";
 import "@syncfusion/ej2-tailwind3-theme/styles/textbox/index.css";
@@ -160,13 +160,11 @@ export function StaffAuthFlow({ actions }: StaffAuthFlowProps) {
             <label className="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">
               New password
             </label>
-            <TextBoxComponent
-              cssClass="e-bigger"
+            <StaffTextBox
               type="password"
               placeholder="New password"
-              floatLabelType="Never"
               value={newPassword}
-              change={(e) => setNewPassword(e.value ?? "")}
+              onValueChange={setNewPassword}
             />
           </div>
           <div className="e-bigger">
@@ -194,13 +192,7 @@ export function StaffAuthFlow({ actions }: StaffAuthFlowProps) {
             <label className="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">
               Verification code
             </label>
-            <TextBoxComponent
-              cssClass="e-bigger"
-              placeholder="Code"
-              floatLabelType="Never"
-              value={confirmationCode}
-              change={(e) => setConfirmationCode(e.value ?? "")}
-            />
+            <StaffTextBox placeholder="Code" value={confirmationCode} onValueChange={setConfirmationCode} />
           </div>
           <div className="e-bigger">
             <ButtonComponent
@@ -229,13 +221,11 @@ export function StaffAuthFlow({ actions }: StaffAuthFlowProps) {
             <label className="block text-sm mb-1 font-medium text-gray-700 dark:text-gray-300">
               Email
             </label>
-            <TextBoxComponent
-              cssClass="e-bigger"
+            <StaffTextBox
               type="email"
               placeholder="Email"
-              floatLabelType="Never"
               value={username}
-              change={(e) => setUsername(e.value ?? "")}
+              onValueChange={setUsername}
             />
           </div>
           <div className="e-bigger">
@@ -265,25 +255,17 @@ export function StaffAuthFlow({ actions }: StaffAuthFlowProps) {
             <label className="block text-sm mb-1 font-medium text-gray-700 dark:text-gray-300">
               Verification code
             </label>
-            <TextBoxComponent
-              cssClass="e-bigger"
-              placeholder="Code"
-              floatLabelType="Never"
-              value={confirmationCode}
-              change={(e) => setConfirmationCode(e.value ?? "")}
-            />
+            <StaffTextBox placeholder="Code" value={confirmationCode} onValueChange={setConfirmationCode} />
           </div>
           <div className="mb-4">
             <label className="block text-sm mb-1 font-medium text-gray-700 dark:text-gray-300">
               New password
             </label>
-            <TextBoxComponent
-              cssClass="e-bigger"
+            <StaffTextBox
               type="password"
               placeholder="New password"
-              floatLabelType="Never"
               value={newPassword}
-              change={(e) => setNewPassword(e.value ?? "")}
+              onValueChange={setNewPassword}
             />
           </div>
           <div className="e-bigger">
@@ -309,26 +291,22 @@ export function StaffAuthFlow({ actions }: StaffAuthFlowProps) {
         {info ? <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">{info}</p> : null}
         <div className="mb-4">
           <label className="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
-          <TextBoxComponent
-            cssClass="e-bigger"
+          <StaffTextBox
             type="email"
             placeholder="Email"
-            floatLabelType="Never"
             value={username}
-            change={(e) => setUsername(e.value ?? "")}
+            onValueChange={setUsername}
           />
         </div>
         <div className="mb-5 relative">
           <label className="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">
             Password
           </label>
-          <TextBoxComponent
-            cssClass="e-bigger"
+          <StaffTextBox
             type="password"
             placeholder="Password"
-            floatLabelType="Never"
             value={password}
-            change={(e) => setPassword(e.value ?? "")}
+            onValueChange={setPassword}
           />
         </div>
         <div className="flex items-center justify-end mb-6">
