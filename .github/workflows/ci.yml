@@ -16,6 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:structure
+      - run: npm run test:features
       - run: npm run lint
 
   portal:

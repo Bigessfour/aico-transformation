@@ -9,6 +9,7 @@ on:
       - .github/workflows/sync-labels.yml
 
 permissions:
+  contents: read
   issues: write
 
 jobs:
