@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contributing guide
+    url: https://github.com/Bigessfour/aico-transformation/blob/main/CONTRIBUTING.md
+    about: How to add a feature, branch naming, and PR rules
+  - name: Vision and MVP
+    url: https://github.com/Bigessfour/aico-transformation/blob/main/docs/vision.md
+    about: Project scope and milestones

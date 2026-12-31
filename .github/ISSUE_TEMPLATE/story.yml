@@ -1,0 +1,52 @@
+name: Story
+description: User story under an epic
+title: "[Story] "
+labels:
+  - type:story
+body:
+  - type: textarea
+    id: user_story
+    attributes:
+      label: User story
+      description: As a … I want … so that …
+      value: |
+        As a 
+        I want 
+        so that 
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checklist — required before moving to To Do and before Done.
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: input
+    id: epic
+    attributes:
+      label: Parent epic
+      description: Epic issue number or link (#123)
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - High
+        - Medium
+        - Low
+    validations:
+      required: true
+  - type: input
+    id: assignee
+    attributes:
+      label: Proposed assignee (GitHub username)
+  - type: input
+    id: due
+    attributes:
+      label: Proposed due date
+      description: YYYY-MM-DD

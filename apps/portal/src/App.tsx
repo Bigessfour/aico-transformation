@@ -1,0 +1,42 @@
+import { useMemo } from "react";
+import TicketKanban from "./components/TicketKanban";
+import { createDefaultTicketsDataSource } from "./tickets/dataSource";
+import "./App.css";
+
+export default function App() {
+  const dataSource = useMemo(() => createDefaultTicketsDataSource(), []);
+
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <Brand />
+        <nav aria-label="Primary">
+          <a href="#board" className="nav-active">
+            Tickets
+          </a>
+          <span className="nav-disabled" title="Features register here as leadership ships them">
+            Features (soon)
+          </span>
+        </nav>
+      </header>
+      <main id="board" className="app-main">
+        <TicketKanban dataSource={dataSource} />
+      </main>
+      <footer className="app-footer">
+        Personal transformation project · Example data only · See{" "}
+        <a href="https://github.com/Bigessfour/aico-transformation/blob/main/docs/getting-started-github-project.md">
+          GitHub Project setup
+        </a>
+      </footer>
+    </div>
+  );
+}
+
+function Brand() {
+  return (
+    <div className="brand">
+      <span className="brand-title">AICO Transformation Portal</span>
+      <span className="brand-sub">CodeBuddy + Kanban · MVP shell</span>
+    </div>
+  );
+}

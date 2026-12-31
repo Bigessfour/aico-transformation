@@ -1,0 +1,45 @@
+name: Chore
+description: Maintenance, tooling, or repo hygiene
+title: "[Chore] "
+labels:
+  - type:chore
+body:
+  - type: textarea
+    id: work
+    attributes:
+      label: Maintenance work needed
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it needed?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - High
+        - Medium
+        - Low
+    validations:
+      required: true
+  - type: input
+    id: assignee
+    attributes:
+      label: Assignee (GitHub username)
+  - type: input
+    id: due
+    attributes:
+      label: Due date
+      description: YYYY-MM-DD
