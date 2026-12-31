@@ -57,7 +57,8 @@ npx cdk bootstrap aws://388691194728/us-east-1 --profile codeplatoon
 
 ```bash
 cd infra/cdk
-# Optional: -c bedrockModelId=us.xai.grok-4.6 or export BEDROCK_MODEL_ID=...
+# Optional model override (export wins over `cdk.json` context default):
+export BEDROCK_MODEL_ID=us.xai.grok-4.6   # or: -c bedrockModelId=us.xai.grok-4.6
 npx cdk deploy --profile codeplatoon --require-approval never
 ```
 

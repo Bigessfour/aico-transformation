@@ -46,6 +46,19 @@ function bedrockModelId(): string {
   );
 }
 
+function isBedrockAccessDenied(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  const name =
+    err !== null && typeof err === "object" && "name" in err ? String(err.name) : "";
+  return (
+    name === "AccessDeniedException" ||
+    /access\s*denied/i.test(message) ||
+    /not authorized to invoke/i.test(message) ||
+    /do(es)?n't have access to the model/i.test(message) ||
+    /do not have access/i.test(message)
+  );
+}
+
 export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
   const origin = event.headers?.origin ?? event.headers?.Origin;
 
@@ -96,8 +109,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
     return json(200, result, origin);
   } catch (err) {
     console.error("codebuddy-advise error", err);
-    const message = err instanceof Error ? err.message : "unknown error";
-    if (message.includes("AccessDenied") || message.includes("not authorized")) {
+    if (isBedrockAccessDenied(err)) {
       return json(
         503,
         {

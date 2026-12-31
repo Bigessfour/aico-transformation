@@ -4,7 +4,12 @@ export const LIMITS = {
   maxLabels: 20,
   maxLabelChars: 80,
   maxRequestJsonBytes: 12_000,
+  /** xAI HTTP stand-in `max_tokens`. */
   maxResponseTokens: 800,
+  /** Bedrock Converse budget (room for Grok reasoning + answer text). */
+  bedrockConverseMaxTokens: 2_048,
+  /** Trim plan text returned to the portal. */
+  maxPlanChars: 12_000,
 } as const;
 
 export type TicketAdviceFields = {

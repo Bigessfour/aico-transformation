@@ -34,9 +34,9 @@ export class AicoBackendStack extends cdk.Stack {
       ];
 
     const bedrockModelId =
-      (this.node.tryGetContext("bedrockModelId") as string | undefined) ??
       process.env.BEDROCK_MODEL_ID ??
       process.env.XAI_MODEL ??
+      (this.node.tryGetContext("bedrockModelId") as string | undefined) ??
       DEFAULT_BEDROCK_MODEL_ID;
 
     const userPool = new cognito.UserPool(this, "StaffUserPool", {

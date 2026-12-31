@@ -36,8 +36,10 @@ export function grantBedrockGrokConverse(
       sid: "BedrockGrokFoundationModelsCrossRegion",
       actions: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
       resources: [
-        "arn:aws:bedrock:*::foundation-model/xai.grok-4-7-v1:0",
-        "arn:aws:bedrock:*::foundation-model/xai.grok-4-6-v1:0",
+        "arn:aws:bedrock:*::foundation-model/xai.grok-4.7",
+        "arn:aws:bedrock:*::foundation-model/xai.grok-4.6",
+        "arn:aws:bedrock:*::foundation-model/xai.grok-4.7:*",
+        "arn:aws:bedrock:*::foundation-model/xai.grok-4.6:*",
       ],
     }),
   );
