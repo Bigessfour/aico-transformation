@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import TicketKanban from "./components/TicketKanban";
+import { StaffAuthProvider } from "./auth/StaffAuthContext";
+import { StaffAuthGate } from "./auth/StaffAuthGate";
 import { createDefaultTicketsDataSource } from "./tickets/dataSource";
 import "./App.css";
 
@@ -7,7 +9,9 @@ export default function App() {
   const dataSource = useMemo(() => createDefaultTicketsDataSource(), []);
 
   return (
+    <StaffAuthProvider>
     <div className="app-shell">
+      <StaffAuthGate>
       <header className="app-header">
         <Brand />
         <nav aria-label="Primary">
@@ -28,7 +32,9 @@ export default function App() {
           GitHub Project setup
         </a>
       </footer>
+      </StaffAuthGate>
     </div>
+    </StaffAuthProvider>
   );
 }
 

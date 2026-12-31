@@ -1,5 +1,5 @@
 # Infrastructure
 
-Infrastructure-as-code for deployment, GitHub Apps, webhooks, and cloud resources will live here as leadership accepts those epics.
+Amplify Gen 2 backend lives in [`amplify/`](../amplify/) (Cognito, Lambda, HTTP API). Deploy via Amplify Hosting — [docs/hosting-aws-amplify.md](../docs/hosting-aws-amplify.md).
 
-Nothing is provisioned in M0/M1. Track env-specific setup in tickets and ADRs before adding Terraform, CDK, or similar.
+Additional infrastructure (GitHub Apps, webhooks, Terraform) will land here as leadership accepts those epics.

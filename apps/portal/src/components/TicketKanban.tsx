@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   KanbanComponent,
   ColumnsDirective,
@@ -7,6 +7,9 @@ import {
 import type { ActionEventArgs, CardClickEventArgs } from "@syncfusion/ej2-react-kanban";
 import "@syncfusion/ej2-tailwind3-theme/styles/kanban/index.css";
 
+import { useStaffAuth } from "../auth/StaffAuthContext";
+import { createPortalCodeBuddyClient } from "../codebuddy/client";
+import { codebuddyApiUrl } from "../amplify/outputs";
 import type { TicketsDataSource } from "../tickets/dataSource";
 import { PRIORITIES, STATUSES, WIP_LIMITS, type Ticket, type TicketStatus } from "../tickets/types";
 import { formatDue, isOverdue } from "../tickets/dueDate";
@@ -30,11 +33,16 @@ export interface TicketKanbanProps {
 }
 
 export default function TicketKanban({ dataSource }: TicketKanbanProps) {
+  const { authEnabled, getAuthHeaders } = useStaffAuth();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [priority, setPriority] = useState<string>("All");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Ticket | null>(null);
   const [notice, setNotice] = useState("Example data only — not connected to GitHub.");
+  const [buddyPlan, setBuddyPlan] = useState<string | null>(null);
+  const [buddyLoading, setBuddyLoading] = useState(false);
+  const [buddyError, setBuddyError] = useState<string | null>(null);
+  const buddyRequestTicketId = useRef<string | null>(null);
 
   useEffect(() => {
     void dataSource.listTickets().then(setTickets);
@@ -98,6 +106,61 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
   const onCardClick = (args: CardClickEventArgs) => {
     args.cancel = true;
     setSelected(args.data as Ticket);
+    setBuddyPlan(null);
+    setBuddyError(null);
+  };
+
+  const askCodeBuddy = async () => {
+    if (!selected) return;
+    const ticketId = selected.Id;
+    buddyRequestTicketId.current = ticketId;
+    const api = codebuddyApiUrl();
+    if (!api) {
+      setBuddyError("CodeBuddy API URL is not configured. Deploy the Amplify backend first.");
+      return;
+    }
+    if (authEnabled) {
+      try {
+        await getAuthHeaders();
+      } catch {
+        setBuddyError("Sign in to use CodeBuddy.");
+        return;
+      }
+    }
+    const client = createPortalCodeBuddyClient(getAuthHeaders);
+    if (!client) {
+      setBuddyError("Could not create CodeBuddy client.");
+      return;
+    }
+    setBuddyLoading(true);
+    setBuddyError(null);
+    setBuddyPlan(null);
+    try {
+      const body = [
+        `Example ticket ${selected.Id} (fictional sample data).`,
+        `Assignee: ${selected.AssigneeName}.`,
+        selected.GitHubIssue ? `Linked GitHub issue #${selected.GitHubIssue}.` : "Not linked to GitHub yet.",
+      ].join(" ");
+      const res = await client.advise({
+        title: selected.Title,
+        body,
+        labels: [selected.Type, selected.Status, selected.Priority],
+        type: selected.Type,
+        status: selected.Status,
+        priority: selected.Priority,
+      });
+      if (buddyRequestTicketId.current === ticketId) {
+        setBuddyPlan(res.plan);
+      }
+    } catch (err) {
+      if (buddyRequestTicketId.current === ticketId) {
+        setBuddyError(err instanceof Error ? err.message : "CodeBuddy request failed");
+      }
+    } finally {
+      if (buddyRequestTicketId.current === ticketId) {
+        setBuddyLoading(false);
+      }
+    }
   };
 
   const persistChange = useCallback(
@@ -200,6 +263,14 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
             <dt>GitHub</dt>
             <dd>{selected.GitHubIssue ? `Issue #${selected.GitHubIssue}` : "Not linked (example)"}</dd>
           </dl>
+          <div className="tk-buddy">
+            <button type="button" className="tk-buddy-btn" disabled={buddyLoading} onClick={() => void askCodeBuddy()}>
+              {buddyLoading ? "Asking CodeBuddy…" : "✦ Ask CodeBuddy"}
+            </button>
+            <p className="tk-buddy-hint">Suggested plan only — a human confirms before any GitHub change.</p>
+            {buddyError ? <p className="tk-buddy-error">{buddyError}</p> : null}
+            {buddyPlan ? <pre className="tk-buddy-plan">{buddyPlan}</pre> : null}
+          </div>
         </aside>
       ) : null}
     </div>

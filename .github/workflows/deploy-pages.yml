@@ -1,8 +1,8 @@
 name: Deploy portal to GitHub Pages
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
+  # Automatic deploy disabled — AWS Amplify is primary (docs/hosting-aws-amplify.md).
 
 permissions:
   contents: read

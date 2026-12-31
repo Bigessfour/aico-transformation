@@ -6,13 +6,16 @@
   "description": "CodeBuddy + Kanban ticket system for AICO leadership transformation (personal project)",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "amplify"
   ],
   "scripts": {
     "check:structure": "node scripts/check-feature-structure.mjs",
+    "check:amplify": "tsc -p amplify/tsconfig.json",
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present && npm run test:features",
     "test:features": "vitest run --config vitest.features.config.ts",
+    "test:codebuddy": "npm run test --workspace=@aico/codebuddy",
     "build": "npm run build --workspaces --if-present",
     "dev:portal": "npm run dev --workspace=@aico/portal"
   },

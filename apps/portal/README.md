@@ -17,3 +17,8 @@ npm run build
 ## Ticket data
 
 `src/tickets/dataSource.ts` defines `TicketsDataSource`. M1 uses `SampleTicketsDataSource`. A future `GitHubTicketsDataSource` will call GitHub Issues/Projects APIs — see [docs/getting-started-github-project.md](../../docs/getting-started-github-project.md) and [docs/vision.md](../../docs/vision.md).
+
+## CodeBuddy + staff auth
+
+- **Ask CodeBuddy** on the ticket detail panel calls the Amplify HTTP API (`packages/codebuddy` client).
+- Staff sign-in uses Cognito from `amplify_outputs.json` (see [docs/hosting-aws-amplify.md](../../docs/hosting-aws-amplify.md)).

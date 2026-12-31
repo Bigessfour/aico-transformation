@@ -1,0 +1,13 @@
+{
+  "version": "1",
+  "auth": {
+    "user_pool_id": "local-dev-placeholder",
+    "user_pool_client_id": "local-dev-placeholder",
+    "identity_pool_id": "local-dev-placeholder",
+    "aws_region": "us-east-1"
+  },
+  "custom": {
+    "codebuddyApiUrl": "",
+    "awsRegion": "us-east-1"
+  }
+}

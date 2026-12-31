@@ -204,3 +204,49 @@
 .tk-side dd {
   margin: 0;
 }
+
+.tk-buddy {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tk-buddy-btn {
+  align-self: flex-start;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #1f2328;
+  background: #1f2328;
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.tk-buddy-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tk-buddy-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #59636e;
+}
+
+.tk-buddy-error {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #b42318;
+}
+
+.tk-buddy-plan {
+  margin: 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f6f4fb;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
