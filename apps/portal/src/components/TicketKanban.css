@@ -25,12 +25,39 @@
   font-size: 0.85rem;
 }
 
-.tk-banner {
-  font-size: 0.75rem;
+.tk-empty {
+  margin: 0 0 16px;
+  padding: 20px 22px;
+  border-radius: 12px;
+  border: 1px dashed #d1d9e0;
+  background: #f6f8fa;
+  max-width: 42rem;
+}
+
+.tk-empty h3 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.tk-empty p {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
   color: #59636e;
-  border: 1px solid #d1d9e0;
-  border-radius: 999px;
-  padding: 2px 10px;
+  line-height: 1.45;
+}
+
+.tk-empty p:last-child {
+  margin-bottom: 0;
+}
+
+.tk-empty a {
+  color: #2563eb;
+}
+
+.tk-empty-cta {
+  display: inline-block;
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .tk-toolbar {
