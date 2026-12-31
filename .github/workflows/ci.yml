@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - run: npm run check:structure
       - run: npm run test:features
+      - run: npm run check:amplify
       - run: npm run lint
 
   portal:

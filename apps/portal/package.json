@@ -10,6 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@aico/codebuddy": "0.1.0",
+    "aws-amplify": "^6.15.5",
     "@syncfusion/ej2-react-kanban": "36.1.30",
     "@syncfusion/ej2-tailwind3-theme": "36.1.30",
     "react": "^19.3.1",

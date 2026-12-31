@@ -37,16 +37,14 @@ npm run test --workspace=@aico/portal
 npm run build --workspace=@aico/portal
 ```
 
-## Hosting on GitHub Pages
+## Hosting
 
-After merge to `main`, the portal deploys to **https://bigessfour.github.io/aico-transformation/** via GitHub Actions.
+| Environment | Doc |
+| --- | --- |
+| **AWS Amplify (primary)** | [docs/hosting-aws-amplify.md](docs/hosting-aws-amplify.md) — account `388691194728`, profile `codeplatoon` |
+| GitHub Pages (fallback, manual) | [docs/hosting-github-pages.md](docs/hosting-github-pages.md) |
 
-One-time steps:
-
-1. **Settings → Pages → Source:** GitHub Actions
-2. **Settings → Secrets and variables → Actions:** add `SYNCFUSION_LICENSE_KEY` (optional; omit to build with the Syncfusion trial banner)
-
-Details: [docs/hosting-github-pages.md](docs/hosting-github-pages.md).
+Amplify build env: `SYNCFUSION_LICENSE_KEY` → `VITE_SYNCFUSION_LICENSE_KEY`. CodeBuddy uses Amplify secret `XAI_API_KEY` (never in the browser).
 
 ## Owner setup (manual)
 

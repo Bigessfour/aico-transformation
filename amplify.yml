@@ -1,0 +1,25 @@
+version: 1
+applications:
+  - appRoot: .
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci
+        build:
+          commands:
+            - export VITE_SYNCFUSION_LICENSE_KEY=$SYNCFUSION_LICENSE_KEY
+            - npm run build --workspace=@aico/portal
+      artifacts:
+        baseDirectory: apps/portal/dist
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - node_modules/**/*
+    backend:
+      phases:
+        build:
+          commands:
+            - npm ci
+            - npx ampx pipeline-deploy --branch $AWS_BRANCH --app-id $AWS_APP_ID

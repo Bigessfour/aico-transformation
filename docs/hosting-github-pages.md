@@ -1,8 +1,12 @@
 # Hosting on GitHub Pages
 
-The staff portal (`apps/portal`) deploys automatically when changes merge to **`main`**, via [.github/workflows/deploy-pages.yml](../.github/workflows/deploy-pages.yml).
+> **Primary hosting** is now **[AWS Amplify Gen 2](hosting-aws-amplify.md)** in account `388691194728`. GitHub Pages is a **fallback** only.
 
-**Live URL (after setup):** [https://bigessfour.github.io/aico-transformation/](https://bigessfour.github.io/aico-transformation/)
+The staff portal (`apps/portal`) can still be published to GitHub Pages via **manual** workflow dispatch — [.github/workflows/deploy-pages.yml](../.github/workflows/deploy-pages.yml) no longer runs on every push to `main`.
+
+**Pages URL (if manually deployed):** [https://bigessfour.github.io/aico-transformation/](https://bigessfour.github.io/aico-transformation/)
+
+CodeBuddy (`Ask CodeBuddy`) **requires** the Amplify backend and staff sign-in; it is not available on GitHub Pages-only hosting.
 
 ## One-time owner setup
 
