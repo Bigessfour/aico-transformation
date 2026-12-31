@@ -1,0 +1,70 @@
+name: Feature request / Epic
+description: Large goal or new capability leadership may accept into the backlog
+title: "[Epic] "
+labels:
+  - type:epic
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem and who benefits. No time estimates — use due dates on child stories after triage.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What pain or gap does this address?
+      placeholder: TAs spend time manually summarizing open tickets…
+    validations:
+      required: true
+  - type: textarea
+    id: audience
+    attributes:
+      label: Who is it for?
+      description: TAs, instructors, leadership, etc.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: High-level approach (not implementation detail yet).
+    validations:
+      required: true
+  - type: textarea
+    id: success
+    attributes:
+      label: Success criteria
+      description: How will we know the epic succeeded?
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - High
+        - Medium
+        - Low
+    validations:
+      required: true
+  - type: input
+    id: assignee
+    attributes:
+      label: Proposed owner (GitHub username)
+      description: Triager confirms assignee on the Project during triage.
+  - type: input
+    id: due
+    attributes:
+      label: Proposed due date
+      description: YYYY-MM-DD — copied to Project Due field when accepted.
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Markdown checklist for the epic or its first story.
+      value: |
+        - [ ] 
+    validations:
+      required: true

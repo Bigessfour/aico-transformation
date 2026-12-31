@@ -1,2 +1,48 @@
 # aico-transformation
-Code Platoon AI Cloud &amp; DevOps Transformation: CodeBuddy + Kanban ticket system, feedback and observability for the AICO program
+
+**Code Platoon AI Cloud & DevOps Transformation** — Stephen McKitrick’s personal project to give TAs and instructors one place to decide what to build (starting with **CodeBuddy** + a **Kanban ticket tracker** over GitHub Issues/Projects). Code Platoon is not the official owner unless it later adopts this repository. There is **no student data** in scope.
+
+## MVP
+
+1. **CodeBuddy harness** (Julius Bautista’s; integrated from a separate private repo) — M2.
+2. **Ticket tracker** — GitHub Issues + GitHub Project as source of truth; portal Kanban as the view — M1 in progress.
+
+See [docs/vision.md](docs/vision.md) and [docs/ideas-backlog.md](docs/ideas-backlog.md).
+
+## Repository layout
+
+- [`docs/`](docs/) — vision, glossary, ADRs, GitHub Project setup, per-feature docs
+- [`apps/portal/`](apps/portal/) — Vite + React + TypeScript staff portal (Kanban shell)
+- [`packages/codebuddy/`](packages/codebuddy/) — future harness integration
+- [`features/`](features/) — one folder per accepted epic
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — feature framework, branches, PR rules
+
+## Run the portal locally
+
+```bash
+npm install
+cp apps/portal/.env.example apps/portal/.env
+# Add your Syncfusion Community license key to apps/portal/.env
+npm run dev:portal
+```
+
+Open the URL Vite prints (usually `http://localhost:5173`). The board uses **fictional example tickets** until GitHub auth is implemented.
+
+## Checks
+
+```bash
+npm run check:structure
+npm run lint
+npm run test --workspace=@aico/portal
+npm run build --workspace=@aico/portal
+```
+
+## Owner setup (manual)
+
+1. Create the GitHub Project and fields — [docs/getting-started-github-project.md](docs/getting-started-github-project.md)
+2. Run the **Sync labels** workflow (or merge to `main` after `.github/labels.yml` lands)
+3. Add `VITE_SYNCFUSION_LICENSE_KEY` locally (never commit)
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Branch names: `feat/123-short-name`. Humans merge; AI agents may implement `agent-ready` tickets but **never merge**.

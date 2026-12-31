@@ -1,0 +1,58 @@
+name: Bug
+description: Something does not work as expected
+title: "[Bug] "
+labels:
+  - type:bug
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1. 
+        2. 
+    validations:
+      required: true
+  - type: input
+    id: feature
+    attributes:
+      label: Affected feature
+      description: Portal, Kanban, feature folder name, etc.
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - High
+        - Medium
+        - Low
+    validations:
+      required: true
+  - type: input
+    id: assignee
+    attributes:
+      label: Assignee (GitHub username)
+  - type: input
+    id: due
+    attributes:
+      label: Due date
+      description: YYYY-MM-DD
+  - type: input
+    id: epic
+    attributes:
+      label: Epic link
+      description: Optional parent epic (#N)

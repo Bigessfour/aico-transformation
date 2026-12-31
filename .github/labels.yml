@@ -1,0 +1,42 @@
+# Synced to the repository by .github/workflows/sync-labels.yml
+# Priority lives on the GitHub Project field, not as labels.
+
+- name: type:epic
+  color: "6f42c1"
+  description: Epic or large feature request
+
+- name: type:story
+  color: "0e8a16"
+  description: User story
+
+- name: type:task
+  color: "1d76db"
+  description: Task or sub-work item
+
+- name: type:bug
+  color: "d73a4a"
+  description: Defect
+
+- name: type:chore
+  color: "fbca04"
+  description: Maintenance or tooling
+
+- name: parked
+  color: "cfd3d7"
+  description: Accepted for later, not actively scheduled
+
+- name: agent-ready
+  color: "a2eeef"
+  description: OK for an AI agent to implement (open PR only; never merge)
+
+- name: blocked
+  color: "b60205"
+  description: Waiting on a dependency or decision
+
+- name: duplicate
+  color: "ededed"
+  description: Duplicate of another issue
+
+- name: needs-info
+  color: "d876e3"
+  description: More detail required before triage
