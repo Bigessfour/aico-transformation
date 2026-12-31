@@ -35,6 +35,9 @@ export class CodeBuddyHttpClient implements CodeBuddyHarness {
         type: request.type,
         status: request.status,
         priority: request.priority,
+        intent: request.intent,
+        stream: request.stream,
+        messages: request.messages,
       }),
     });
     const text = await res.text();
