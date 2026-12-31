@@ -1,3 +1,5 @@
+import { execSync } from "node:child_process";
+import { cpSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as cdk from "aws-cdk-lib";
@@ -9,8 +11,7 @@ import {
 import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import * as cognito from "aws-cdk-lib/aws-cognito";
-import { Runtime } from "aws-cdk-lib/aws-lambda";
-import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
+import * as lambda from "aws-cdk-lib/aws-lambda";
 import type { Construct } from "constructs";
 import { grantBedrockGrokConverse } from "./bedrock-grok-permissions.js";
 
@@ -71,23 +72,62 @@ export class AicoBackendStack extends cdk.Stack {
     const cfnClient = userPoolClient.node.defaultChild as cognito.CfnUserPoolClient;
     cfnClient.allowedOAuthFlowsUserPoolClient = false;
 
-    const adviseFn = new NodejsFunction(this, "CodebuddyAdviseFn", {
-      entry: join(repoRoot, "infra/lambda/codebuddy-advise/handler.ts"),
-      handler: "handler",
-      runtime: Runtime.NODEJS_20_X,
+    const codebuddyPackage = join(repoRoot, "packages/codebuddy");
+    const lambdaDir = join(repoRoot, "infra/lambda/codebuddy-advise");
+    const adviseFn = new lambda.Function(this, "CodebuddyAdviseFn", {
+      handler: "handler.handler",
+      runtime: lambda.Runtime.PYTHON_3_12,
       timeout: cdk.Duration.seconds(30),
-      memorySize: 256,
-      projectRoot: repoRoot,
-      depsLockFilePath: join(repoRoot, "package-lock.json"),
+      memorySize: 512,
       environment: {
         BEDROCK_MODEL_ID: bedrockModelId,
+        CODEBUDDY_PROVIDER: "bedrock",
         ALLOWED_CORS_ORIGINS: corsOrigins.join(","),
       },
-      bundling: {
-        minify: true,
-        sourceMap: true,
-        target: "node20",
-      },
+      code: lambda.Code.fromAsset(lambdaDir, {
+        bundling: {
+          image: lambda.Runtime.PYTHON_3_12.bundlingImage,
+          command: [
+            "bash",
+            "-c",
+            [
+              "pip install -r requirements.txt -t /asset-output",
+              "cp -au . /asset-output",
+              "mkdir -p /asset-output/packages",
+              "cp -au /asset-input/codebuddy /asset-output/packages/codebuddy",
+            ].join(" && "),
+          ],
+          volumes: [
+            {
+              hostPath: codebuddyPackage,
+              containerPath: "/asset-input/codebuddy",
+            },
+          ],
+          local: {
+            tryBundle(outputDir: string): boolean {
+              const pipTarget = ["pip3", "python3 -m pip"];
+              let installed = false;
+              for (const pip of pipTarget) {
+                try {
+                  execSync(`${pip} install -r requirements.txt -t "${outputDir}"`, {
+                    cwd: lambdaDir,
+                    stdio: "pipe",
+                  });
+                  installed = true;
+                  break;
+                } catch {
+                  /* try next pip */
+                }
+              }
+              if (!installed) return false;
+              cpSync(join(lambdaDir, "handler.py"), join(outputDir, "handler.py"));
+              mkdirSync(join(outputDir, "packages"), { recursive: true });
+              cpSync(codebuddyPackage, join(outputDir, "packages", "codebuddy"), { recursive: true });
+              return true;
+            },
+          },
+        },
+      }),
     });
 
     grantBedrockGrokConverse(adviseFn, { account: this.account, region: this.region });
