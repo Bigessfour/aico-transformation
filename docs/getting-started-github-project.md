@@ -1,6 +1,6 @@
 # Create the GitHub Project (owner setup)
 
-The agent seeding this repository cannot create a Project in your account. Complete these steps once on **Bigessfour/aico-transformation** (or your fork) so the board matches the portal and issue templates.
+The agent seeding this repository cannot create a Project in your account. Complete these steps once on **codeplatoon-devops/aico-transformation** (or your fork) so the board matches the portal and issue templates.
 
 ## 1. Create the Project
 

@@ -2,9 +2,9 @@
 
 **Target account:** `388691194728` (Code Platoon) · **Region:** `us-east-1` · **CLI profile:** `codeplatoon`
 
-The portal is a **Gen3 Amplify** static app (`amplify.jsonc`). Staff Cognito and the CodeBuddy API are a **separate CDK stack** in `infra/cdk/`. GitHub Pages remains manual-only ([hosting-github-pages.md](hosting-github-pages.md)).
+The portal is a **Gen3 Amplify** static app (`amplify.jsonc`) connected to GitHub **`codeplatoon-devops/aico-transformation`**. Staff Cognito and the CodeBuddy API are a **separate CDK stack** in `infra/cdk/`. All hosting is AWS; GitHub Pages is not used.
 
-**Live preview (Steve):** https://preview-5cg6--aico-transformation-36y9s9.amplify.app
+**Live preview:** https://preview-5cg6--aico-transformation-36y9s9.amplify.app
 
 See [ADR 0006](./adr/0006-gen3-amplify-hosting-cdk-backend.md) and [ADR 0007](./adr/0007-codebuddy-bedrock-grok.md).
 
@@ -141,10 +141,8 @@ npm run dev:portal
 
 Add a SAML IdP to the **same** Cognito user pool created by CDK (do not reuse Study Helper’s pool). Portal env vars stay the same.
 
-## GitHub Actions secrets
+## Amplify Gen3 build secrets
 
-| Secret | Used by |
-| --- | --- |
-| `SYNCFUSION_LICENSE_KEY` | GitHub Pages manual deploy (optional) |
+Configure `SYNCFUSION_LICENSE_KEY` (mapped to `VITE_SYNCFUSION_LICENSE_KEY` at build time) and the `VITE_COGNITO_*` / `VITE_CODEBUDDY_API_URL` variables in the Amplify Gen3 app settings for this repository — not in GitHub Pages workflows.
 
 No `XAI_API_KEY` is used by this project after Bedrock cutover.

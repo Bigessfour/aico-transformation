@@ -10,7 +10,7 @@ Accepted (Gen2 backend retired; see ADR 0006)
 
 ## Context
 
-The portal was hosted on GitHub Pages. Leadership wants production hosting in Code Platoon’s AWS account (`388691194728`, `us-east-1`) with staff authentication, aligning with the AWS Certification Study Helper (Amplify Gen 2 + IAM Identity Center SAML) without sharing that app’s Cognito or Amplify resources.
+The portal was originally on GitHub Pages; production is now AWS-only (see ADR 0006). Leadership wanted hosting in Code Platoon’s AWS account (`388691194728`, `us-east-1`) with staff authentication, aligning with the AWS Certification Study Helper (Amplify Gen 2 + IAM Identity Center SAML) without sharing that app’s Cognito or Amplify resources.
 
 ## Decision
 
@@ -18,8 +18,6 @@ The portal was hosted on GitHub Pages. Leadership wants production hosting in Co
 - Use **`amplify.yml`** at the repo root with `appRoot: .`, frontend build of `apps/portal`, and `npx ampx pipeline-deploy` for the backend.
 - **Staff gate:** Cognito user pool authorizer on `POST /codebuddy/advise` (no anonymous invoke).
 - **Build:** `SYNCFUSION_LICENSE_KEY` → `VITE_SYNCFUSION_LICENSE_KEY` at Amplify Gen3 build time. CodeBuddy LLM: Bedrock (see ADR 0007).
-- **GitHub Pages:** workflow retained as **manual `workflow_dispatch` only** so AWS is primary; see [hosting-github-pages.md](../hosting-github-pages.md).
-
 ## Consequences
 
 - Steve deploys with AWS CLI profile `codeplatoon` and Amplify Console steps ([hosting-aws-amplify.md](../hosting-aws-amplify.md)).
