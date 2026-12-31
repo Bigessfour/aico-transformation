@@ -8,3 +8,5 @@ dist/
 coverage/
 *.log
 .vite/
+.amplify/
+infra/cdk/cdk.out/

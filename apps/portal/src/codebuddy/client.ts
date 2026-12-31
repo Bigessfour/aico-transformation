@@ -1,8 +1,8 @@
 import { CodeBuddyHttpClient } from "@aico/codebuddy";
-import { codebuddyApiUrl } from "../amplify/outputs";
+import { codebuddyApiBaseUrl } from "../config/staffEnv";
 
 export function createPortalCodeBuddyClient(getAuthHeaders: () => Promise<Record<string, string>>) {
-  const base = codebuddyApiUrl();
+  const base = codebuddyApiBaseUrl();
   if (!base) {
     return null;
   }

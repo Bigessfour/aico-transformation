@@ -8,13 +8,14 @@ import {
   type ReactNode,
 } from "react";
 import {
+  confirmResetPassword,
   confirmSignIn,
   confirmSignUp,
   fetchAuthSession,
   getCurrentUser,
+  resetPassword,
   signIn,
   signOut,
-  type SignInInput,
   type SignInOutput,
 } from "aws-amplify/auth";
 import { configureAmplify, isAuthEnabled } from "../amplify/configure";
@@ -23,9 +24,14 @@ interface StaffAuthContextValue {
   authEnabled: boolean;
   loading: boolean;
   email: string | null;
-  signInStaff: (input: SignInInput) => Promise<SignInOutput>;
+  signInStaff: (username: string, password: string) => Promise<{
+    isSignedIn: boolean;
+    nextStep?: string;
+  }>;
   confirmNewPassword: (newPassword: string) => Promise<void>;
   confirmSignUpCode: (username: string, code: string) => Promise<void>;
+  requestPasswordReset: (username: string) => Promise<void>;
+  confirmPasswordReset: (username: string, code: string, newPassword: string) => Promise<void>;
   signOutStaff: () => Promise<void>;
   getAuthHeaders: () => Promise<Record<string, string>>;
   refreshSignedInEmail: () => Promise<void>;
@@ -64,12 +70,13 @@ export function StaffAuthProvider({ children }: { children: ReactNode }) {
     setEmail(await loadEmail());
   }, []);
 
-  const signInStaff = useCallback(async (input: SignInInput): Promise<SignInOutput> => {
-    const result = await signIn(input);
+  const signInStaff = useCallback(async (username: string, password: string) => {
+    const result: SignInOutput = await signIn({ username, password });
     if (result.isSignedIn) {
       setEmail(await loadEmail());
+      return { isSignedIn: true };
     }
-    return result;
+    return { isSignedIn: false, nextStep: result.nextStep.signInStep };
   }, []);
 
   const confirmNewPassword = useCallback(async (newPassword: string) => {
@@ -83,8 +90,18 @@ export function StaffAuthProvider({ children }: { children: ReactNode }) {
 
   const confirmSignUpCode = useCallback(async (username: string, code: string) => {
     await confirmSignUp({ username, confirmationCode: code });
-    // User still needs to sign in after confirmation unless auto-sign-in applies.
   }, []);
+
+  const requestPasswordReset = useCallback(async (username: string) => {
+    await resetPassword({ username });
+  }, []);
+
+  const confirmPasswordReset = useCallback(
+    async (username: string, code: string, newPassword: string) => {
+      await confirmResetPassword({ username, confirmationCode: code, newPassword });
+    },
+    [],
+  );
 
   const signOutStaff = useCallback(async () => {
     await signOut();
@@ -107,6 +124,8 @@ export function StaffAuthProvider({ children }: { children: ReactNode }) {
       signInStaff,
       confirmNewPassword,
       confirmSignUpCode,
+      requestPasswordReset,
+      confirmPasswordReset,
       signOutStaff,
       getAuthHeaders,
       refreshSignedInEmail,
@@ -118,6 +137,8 @@ export function StaffAuthProvider({ children }: { children: ReactNode }) {
       signInStaff,
       confirmNewPassword,
       confirmSignUpCode,
+      requestPasswordReset,
+      confirmPasswordReset,
       signOutStaff,
       getAuthHeaders,
       refreshSignedInEmail,

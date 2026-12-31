@@ -1,7 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { registerLicense } from "@syncfusion/ej2-base";
+import "@syncfusion/ej2-tailwind3-theme/styles/button/index.css";
 import { configureAmplify } from "./amplify/configure";
+import "./styles/tailwind.css";
 import "./index.css";
 import App from "./App.tsx";
 

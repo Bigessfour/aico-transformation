@@ -35,16 +35,18 @@ npm run check:structure
 npm run lint
 npm run test --workspace=@aico/portal
 npm run build --workspace=@aico/portal
+npm run check:cdk
 ```
 
 ## Hosting
 
 | Environment | Doc |
 | --- | --- |
-| **AWS Amplify (primary)** | [docs/hosting-aws-amplify.md](docs/hosting-aws-amplify.md) — account `388691194728`, profile `codeplatoon` |
+| **Amplify Gen3 (primary static)** | [docs/hosting-aws-amplify.md](docs/hosting-aws-amplify.md) — `amplify.jsonc`, account `388691194728` |
+| **CDK backend (Cognito + API)** | `infra/cdk/` — same doc |
 | GitHub Pages (fallback, manual) | [docs/hosting-github-pages.md](docs/hosting-github-pages.md) |
 
-Amplify build env: `SYNCFUSION_LICENSE_KEY` → `VITE_SYNCFUSION_LICENSE_KEY`. CodeBuddy uses Amplify secret `XAI_API_KEY` (never in the browser).
+Gen3 build vars: `SYNCFUSION_LICENSE_KEY`, `VITE_COGNITO_*`, `VITE_CODEBUDDY_API_URL`. xAI key lives in SSM `/aico-transformation/XAI_API_KEY` (never in the browser).
 
 ## Owner setup (manual)
 

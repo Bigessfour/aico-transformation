@@ -9,7 +9,7 @@ import "@syncfusion/ej2-tailwind3-theme/styles/kanban/index.css";
 
 import { useStaffAuth } from "../auth/StaffAuthContext";
 import { createPortalCodeBuddyClient } from "../codebuddy/client";
-import { codebuddyApiUrl } from "../amplify/outputs";
+import { codebuddyApiBaseUrl } from "../config/staffEnv";
 import type { TicketsDataSource } from "../tickets/dataSource";
 import { PRIORITIES, STATUSES, WIP_LIMITS, type Ticket, type TicketStatus } from "../tickets/types";
 import { formatDue, isOverdue } from "../tickets/dueDate";
@@ -114,7 +114,7 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
     if (!selected) return;
     const ticketId = selected.Id;
     buddyRequestTicketId.current = ticketId;
-    const api = codebuddyApiUrl();
+    const api = codebuddyApiBaseUrl();
     if (!api) {
       setBuddyError("CodeBuddy API URL is not configured. Deploy the Amplify backend first.");
       return;

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@aico/codebuddy": "0.1.0",
+    "@aico/feature-staff-auth": "0.1.0",
     "aws-amplify": "^6.15.5",
     "@syncfusion/ej2-react-kanban": "36.1.30",
     "@syncfusion/ej2-tailwind3-theme": "36.1.30",
@@ -18,6 +19,8 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.1.18",
+    "tailwindcss": "^4.1.18",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@types/node": "^26.6.12",

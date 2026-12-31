@@ -1,95 +1,158 @@
-# Hosting on AWS Amplify Gen 2
+# Hosting on AWS (Amplify Gen3 + CDK backend)
 
 **Target account:** `388691194728` (Code Platoon) · **Region:** `us-east-1` · **CLI profile:** `codeplatoon`
 
-**Primary hosting** after merge of the Amplify PR. GitHub Pages remains available only via manual workflow dispatch ([hosting-github-pages.md](hosting-github-pages.md)).
+The portal is a **Gen3 Amplify** static app (`amplify.jsonc`). Staff Cognito and the CodeBuddy API are a **separate CDK stack** in `infra/cdk/`. GitHub Pages remains manual-only ([hosting-github-pages.md](hosting-github-pages.md)).
 
-## What gets deployed
+**Live preview (Steve):** https://preview-5cg6--aico-transformation-36y9s9.amplify.app
+
+See [ADR 0006](./adr/0006-gen3-amplify-hosting-cdk-backend.md).
+
+## Architecture
 
 | Piece | Technology |
 | --- | --- |
-| Portal static app | Amplify Hosting (Vite build `apps/portal/dist`) |
-| Staff auth | Amazon Cognito (email now; SAML like Study Helper later) |
-| CodeBuddy API | API Gateway HTTP API + Lambda `codebuddy-advise` |
-| xAI | Server-side only via secret `XAI_API_KEY`, model `XAI_MODEL` |
+| Portal static app | Amplify Gen3 (`aws amplifygen3 deploy`) → `apps/portal/dist` |
+| Staff auth | Cognito user pool (CDK) — admin-created users only |
+| CodeBuddy API | API Gateway HTTP API + Lambda `codebuddy-advise` (CDK) |
+| xAI | SSM SecureString `/aico-transformation/XAI_API_KEY` (Lambda read) |
+| xAI model | `XAI_MODEL` on Lambda (CDK context / env at deploy; default `grok-3-mini`) |
 
-## One-time console setup
+## Stack outputs (after `cdk deploy`)
 
-1. **Sign in to AWS** with profile `codeplatoon` (IAM Identity Center or role — however Study Helper is accessed).
-2. Open [Amplify Console](https://us-east-1.console.aws.amazon.com/amplify/home?region=us-east-1) in **us-east-1**.
-3. **Create new app → Host web app → GitHub** → authorize → select **`Bigessfour/aico-transformation`** → branch **`main`**.
-4. Amplify detects **`amplify.yml`**. Confirm:
-   - **App root:** repository root (`.`)
-   - **Frontend:** `apps/portal/dist`
-   - **Backend:** Amplify Gen 2 (`ampx pipeline-deploy`)
-5. **Environment variables** (Amplify → App → Hosting → Environment variables):
-   - `SYNCFUSION_LICENSE_KEY` — Syncfusion Community license (frontend build)
-   - `XAI_MODEL` — optional; applied to Lambda at **deploy** time (default `grok-3-mini` if unset)
-6. **Secrets** (Amplify → App → **Secret management** or Gen 2 sandbox secrets):
-   - `XAI_API_KEY` — xAI API key (**never** commit or put in Vite env)
-7. **Staff SAML (recommended, match Study Helper):** In Cognito user pool (created by Amplify), add **SAML identity provider** for IAM Identity Center using a **new** app integration — do not reuse the Study Helper user pool or client IDs. Document metadata URL in a ticket after first deploy.
-8. Save and **deploy**. Download/commit updated **`amplify_outputs.json`** from the build artifact or run sandbox deploy locally (below).
+| Output | Used as |
+| --- | --- |
+| `CognitoUserPoolId` | `VITE_COGNITO_USER_POOL_ID` |
+| `CognitoUserPoolClientId` | `VITE_COGNITO_CLIENT_ID` |
+| `CodeBuddyApiBaseUrl` | `VITE_CODEBUDDY_API_URL` (no trailing slash) |
+| `AwsRegion` | `VITE_AWS_REGION` (typically `us-east-1`) |
+| `XaiApiKeyParameterName` | `/aico-transformation/XAI_API_KEY` (SSM only) |
 
-## CLI deploy (Steve)
+## One-time: CDK backend (Steve’s Mac)
 
-Prerequisites: Node 20+, `npm ci` at repo root, AWS CLI profile `codeplatoon` with access to account `388691194728`.
-
-### Option A — Amplify Hosting (recommended, matches CI)
-
-After console connects GitHub, pushes to `main` deploy automatically. To trigger manually:
-
-```bash
-cd /path/to/aico-transformation
-git checkout main
-git pull
-# Push a commit or use Amplify Console → Redeploy this version
-```
-
-### Option B — Sandbox (dev backend + test API)
+Prerequisites: Node 20+, `npm ci` at repo root, AWS CLI profile `codeplatoon`.
 
 ```bash
 cd /path/to/aico-transformation
 npm ci
-npx ampx sandbox --profile codeplatoon
 ```
 
-When the sandbox starts:
+### Bootstrap CDK (once per account/region)
 
-1. Set secret: `npx ampx sandbox secret set XAI_API_KEY --profile codeplatoon` (paste key at prompt).
-2. Copy generated **`amplify_outputs.json`** to the repo root (overwrites placeholders).
-3. Local portal:
+```bash
+npx cdk bootstrap aws://388691194728/us-east-1 --profile codeplatoon
+```
+
+Run from `infra/cdk` (or pass `-a`):
+
+```bash
+cd infra/cdk
+```
+
+### Store xAI API key (never print it)
+
+Export the key in your shell, then write it to SSM without echoing:
+
+```bash
+# Set locally — do not commit; do not paste into Slack
+export XAI_API_KEY='…'
+
+/opt/homebrew/bin/aws ssm put-parameter \
+  --profile codeplatoon \
+  --region us-east-1 \
+  --name /aico-transformation/XAI_API_KEY \
+  --type SecureString \
+  --value "$XAI_API_KEY" \
+  --overwrite
+```
+
+Optional model override at deploy time:
+
+```bash
+cd infra/cdk
+export XAI_MODEL=grok-3-mini   # optional
+npx cdk deploy --profile codeplatoon --require-approval never
+```
+
+Note the **Outputs** at the end.
+
+### Extra CORS origins
+
+Default `cdk.json` context includes localhost and the current preview URL. To add production or new preview URLs:
+
+```bash
+npx cdk deploy --profile codeplatoon \
+  -c corsOrigins="http://localhost:5173,http://localhost:4173,https://preview-5cg6--aico-transformation-36y9s9.amplify.app,https://main--aico-transformation-36y9s9.amplify.app"
+```
+
+## Create a staff Cognito user
+
+```bash
+POOL_ID="<from CognitoUserPoolId output>"
+
+/opt/homebrew/bin/aws cognito-idp admin-create-user \
+  --profile codeplatoon \
+  --region us-east-1 \
+  --user-pool-id "$POOL_ID" \
+  --username "steve@example.com" \
+  --user-attributes Name=email,Value=steve@example.com Name=email_verified,Value=true \
+  --desired-delivery-mediums EMAIL
+```
+
+User receives a temporary password and must set a new password on first sign-in (handled in the portal).
+
+## Amplify Gen3: env vars + deploy
+
+Set build-time variables for the **preview** environment (repeat for **production** with the same values unless you use separate pools):
+
+```bash
+cd /path/to/aico-transformation
+
+POOL_ID="<CognitoUserPoolId>"
+CLIENT_ID="<CognitoUserPoolClientId>"
+API_URL="<CodeBuddyApiBaseUrl>"
+REGION="us-east-1"
+
+/opt/homebrew/bin/aws amplifygen3 var set \
+  --env preview \
+  SYNCFUSION_LICENSE_KEY "<your-syncfusion-key>"
+
+/opt/homebrew/bin/aws amplifygen3 var set --env preview VITE_COGNITO_USER_POOL_ID "$POOL_ID"
+/opt/homebrew/bin/aws amplifygen3 var set --env preview VITE_COGNITO_CLIENT_ID "$CLIENT_ID"
+/opt/homebrew/bin/aws amplifygen3 var set --env preview VITE_CODEBUDDY_API_URL "$API_URL"
+/opt/homebrew/bin/aws amplifygen3 var set --env preview VITE_AWS_REGION "$REGION"
+```
+
+Deploy:
+
+```bash
+/opt/homebrew/bin/aws amplifygen3 deploy --env preview
+```
+
+(`amplify.jsonc` exports those `VITE_*` names during the build step.)
+
+## Local portal dev
 
 ```bash
 cp apps/portal/.env.example apps/portal/.env
-# optional: VITE_SYNCFUSION_LICENSE_KEY=...
+# Fill VITE_SYNCFUSION_LICENSE_KEY, VITE_COGNITO_*, VITE_CODEBUDDY_API_URL, VITE_AWS_REGION
 npm run dev:portal
 ```
 
-### Option C — Pipeline deploy (same as Amplify build image)
+## Verify CodeBuddy
 
-Used internally by Hosting when `$AWS_APP_ID` and `$AWS_BRANCH` are set:
+1. Open the Amplify preview URL (or local dev with `.env` set).
+2. Sign in as staff.
+3. Open a ticket → **Ask CodeBuddy** → suggested plan (`POST /codebuddy/advise` with Cognito JWT).
 
-```bash
-npm ci
-npx ampx pipeline-deploy --branch main --app-id <YOUR_AMPLIFY_APP_ID> --profile codeplatoon
-npm run build --workspace=@aico/portal
-```
+## SAML (later)
 
-## GitHub repository secrets
+Add a SAML IdP to the **same** Cognito user pool created by CDK (do not reuse Study Helper’s pool). Portal env vars stay the same.
+
+## GitHub Actions secrets
 
 | Secret | Used by |
 | --- | --- |
-| `SYNCFUSION_LICENSE_KEY` | GitHub Pages manual deploy (optional); mirror value in Amplify env |
-| `XAI_API_KEY` | Reserved for future CI; **production uses Amplify secret** |
+| `SYNCFUSION_LICENSE_KEY` | GitHub Pages manual deploy (optional) |
 
-## Verify CodeBuddy
-
-1. Open the Amplify hosting URL (or `npm run dev:portal` with real `amplify_outputs.json`).
-2. Sign in (staff Cognito).
-3. Open a ticket → **Ask CodeBuddy** → suggested plan appears (calls `POST /codebuddy/advise`).
-
-## Cutover from GitHub Pages
-
-1. Complete Amplify deploy and verify staff sign-in + CodeBuddy.
-2. Update bookmarks to the Amplify URL.
-3. Leave GitHub Pages on **workflow_dispatch** only, or disable Pages in repo Settings if no longer needed.
+`XAI_API_KEY` stays in **SSM** in AWS; do not add to GitHub.
