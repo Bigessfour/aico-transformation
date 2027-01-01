@@ -1,9 +1,13 @@
 """CodeBuddy advise Lambda — Julius harness via packages/codebuddy/python/advise.py + Bedrock."""
 from __future__ import annotations
 
+import base64
 import json
 import os
+import signal
 import sys
+import threading
+import traceback
 from pathlib import Path
 
 # Layer paths when bundled by CDK (harness + workspace copied beside handler).
@@ -18,6 +22,13 @@ MAX_BODY = 8000
 MAX_LABELS = 20
 MAX_LABEL_CHARS = 80
 MAX_JSON_BYTES = 12000
+REQUEST_DEADLINE_SECONDS = 25
+TIMEOUT_MESSAGE = "CodeBuddy took too long to respond. Please try again."
+
+
+class _DeadlineExceeded(BaseException):
+    # BaseException prevents nested harness error handling from swallowing the deadline.
+    pass
 
 
 def _allowed_origins() -> list[str]:
@@ -78,6 +89,19 @@ def _validate(body: dict) -> tuple[bool, str | dict]:
     }
 
 
+def _is_timeout(err: BaseException) -> bool:
+    seen = set()
+    current = err
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, (TimeoutError, _DeadlineExceeded)):
+            return True
+        if type(current).__name__ in ("ReadTimeoutError", "ConnectTimeoutError"):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
 def _user_message(fields: dict) -> str:
     labels = fields.get("labels") or []
     extra = []
@@ -100,8 +124,64 @@ def _bedrock_access_denied(err: BaseException) -> bool:
     return "accessdenied" in msg or "not authorized" in msg or "do not have access" in msg
 
 
+def _origin(event) -> str | None:
+    if not isinstance(event, dict):
+        return None
+    headers = event.get("headers")
+    if not isinstance(headers, dict):
+        return None
+    for key, value in headers.items():
+        if isinstance(key, str) and key.lower() == "origin" and isinstance(value, str):
+            return value
+    return None
+
+
 def handler(event, context):
-    origin = (event.get("headers") or {}).get("origin") or (event.get("headers") or {}).get("Origin")
+    """Ensure every response, including unexpected failures, is JSON with CORS headers."""
+    origin = _origin(event)
+    use_alarm = threading.current_thread() is threading.main_thread() and hasattr(signal, "setitimer")
+    previous = None
+
+    def expire(signum, frame):
+        raise _DeadlineExceeded()
+
+    try:
+        if not isinstance(event, dict):
+            return _json(400, {"error": "Invalid request event."}, origin)
+        event = dict(event)
+        method = ((event.get("requestContext") or {}).get("http") or {}).get("method") or event.get("httpMethod", "POST")
+        if method not in ("POST", "OPTIONS"):
+            return _json(405, {"error": "Method not allowed. Use POST."}, origin)
+
+        deadline = float(REQUEST_DEADLINE_SECONDS)
+        if context is not None and hasattr(context, "get_remaining_time_in_millis"):
+            deadline = min(deadline, max(0.1, context.get_remaining_time_in_millis() / 1000 - 2))
+        if use_alarm:
+            previous = signal.signal(signal.SIGALRM, expire)
+            signal.setitimer(signal.ITIMER_REAL, deadline)
+        if event.get("isBase64Encoded") and event.get("body"):
+            try:
+                event["body"] = base64.b64decode(event["body"], validate=True).decode("utf-8")
+            except (ValueError, TypeError, UnicodeDecodeError):
+                return _json(400, {"error": "Invalid base64 request body."}, origin)
+        if event.get("body") is not None and not isinstance(event.get("body"), str):
+            return _json(400, {"error": "Invalid request body."}, origin)
+        response = _handle(event, context)
+        return response
+    except _DeadlineExceeded:
+        print("codebuddy-advise error: request deadline exceeded")
+        return _json(504, {"error": TIMEOUT_MESSAGE, "code": "timeout"}, origin)
+    except Exception:
+        traceback.print_exc()
+        return _json(500, {"error": "CodeBuddy could not complete the request."}, origin)
+    finally:
+        if use_alarm and previous is not None:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
+
+
+def _handle(event, context):
+    origin = _origin(event)
     method = (event.get("requestContext") or {}).get("http", {}).get("method") or event.get("httpMethod", "POST")
 
     if method == "OPTIONS":
@@ -118,14 +198,14 @@ def handler(event, context):
     try:
         parsed = json.loads(raw_body or "{}")
     except json.JSONDecodeError:
-        return _json(400, {"error": "Invalid JSON body."})
+        return _json(400, {"error": "Invalid JSON body."}, origin)
 
     if not isinstance(parsed, dict):
-        return _json(400, {"error": "Request body must be a JSON object."})
+        return _json(400, {"error": "Request body must be a JSON object."}, origin)
 
     ok, result = _validate(parsed)
     if not ok:
-        return _json(400, {"error": result})
+        return _json(400, {"error": result}, origin)
 
     fields = result
     fields.update({k: parsed[k] for k in ("type", "status", "priority") if isinstance(parsed.get(k), str)})
@@ -164,4 +244,6 @@ def handler(event, context):
                 },
                 origin,
             )
-        return _json(502, {"error": "CodeBuddy could not complete the request."})
+        if _is_timeout(err):
+            return _json(504, {"error": TIMEOUT_MESSAGE, "code": "timeout"}, origin)
+        return _json(502, {"error": "CodeBuddy could not complete the request."}, origin)

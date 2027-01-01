@@ -4,6 +4,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
+import stat
+import tempfile
 import sys
 from pathlib import Path
 
@@ -20,7 +23,25 @@ def _setup_paths():
     workspace = base / "workspace"
     if str(harness_src) not in sys.path:
         sys.path.insert(0, str(harness_src))
-    os.environ.setdefault("CODEBUDDY_WORKSPACE", str(workspace))
+    if "CODEBUDDY_WORKSPACE" not in os.environ:
+        # Lambda's deployment directory is read-only, but the harness creates registry files.
+        if os.environ.get("AWS_LAMBDA_FUNCTION_NAME") or not os.access(workspace, os.W_OK):
+            writable = Path(tempfile.gettempdir()) / "codebuddy-workspace"
+            if not (writable / "VERSION").is_file():
+                staging = Path(tempfile.mkdtemp(prefix="codebuddy-workspace-", dir=tempfile.gettempdir()))
+                try:
+                    shutil.copytree(workspace, staging, dirs_exist_ok=True)
+                    for path in [staging, *staging.rglob("*")]:
+                        mode = path.stat().st_mode
+                        path.chmod(mode | stat.S_IWUSR | (stat.S_IXUSR if path.is_dir() else 0))
+                    if writable.exists():
+                        shutil.rmtree(writable)
+                    staging.rename(writable)
+                finally:
+                    if staging.exists():
+                        shutil.rmtree(staging, ignore_errors=True)
+            workspace = writable
+        os.environ["CODEBUDDY_WORKSPACE"] = str(workspace)
     os.environ.setdefault("CODEBUDDY_DIR", "/tmp/codebuddy-state")
     os.environ.setdefault("CODEBUDDY_PROVIDER", "bedrock")
 

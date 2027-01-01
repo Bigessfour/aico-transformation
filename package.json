@@ -14,11 +14,12 @@
     "check:structure": "node scripts/check-feature-structure.mjs",
     "check:cdk": "npm run check --workspace=@aico/infra-cdk",
     "lint": "eslint .",
-    "test": "npm run test --workspaces --if-present && npm run test:features",
+    "test": "npm run test --workspaces --if-present && npm run test:features && npm run test:lambda",
     "test:features": "vitest run --config vitest.features.config.ts",
     "test:codebuddy": "npm run test --workspace=@aico/codebuddy",
     "build": "npm run build --workspaces --if-present",
-    "dev:portal": "npm run dev --workspace=@aico/portal"
+    "dev:portal": "npm run dev --workspace=@aico/portal",
+    "test:lambda": "python3 -m unittest discover -s infra/lambda-tests"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
