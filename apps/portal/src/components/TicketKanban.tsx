@@ -18,7 +18,7 @@ import { applyBoardAction } from "../codebuddy/boardActions";
 import TicketNoteEditor from "../codebuddy/TicketNoteEditor";
 import { useStaffAuth } from "../auth/StaffAuthContext";
 import type { TicketsDataSource } from "../tickets/dataSource";
-import { PRIORITIES, STATUSES, WIP_LIMITS, type Ticket, type TicketStatus } from "../tickets/types";
+import { PRIORITIES, STATUSES, WIP_LIMITS, type Ticket, type TicketStatus, type TicketType } from "../tickets/types";
 import { formatDue, isOverdue } from "../tickets/dueDate";
 import "./TicketKanban.css";
 
@@ -41,7 +41,11 @@ const TYPE_LABEL: Record<Ticket["Type"], string> = {
   Story: "Story",
   Bug: "Bug",
   Chore: "Chore",
+  Task: "Task",
 };
+
+const CREATE_TYPES: Ticket["Type"][] = ["Story", "Bug", "Chore", "Task", "Epic"];
+
 
 export interface TicketKanbanProps {
   dataSource: TicketsDataSource;
@@ -57,6 +61,7 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
   const [editorOpen, setEditorOpen] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftNote, setDraftNote] = useState("");
+  const [draftType, setDraftType] = useState<TicketType>("Story");
   const [editing, setEditing] = useState<Ticket | null>(null);
   const [assistOpen, setAssistOpen] = useState<boolean>(() => {
     try {
@@ -77,9 +82,18 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
     });
   };
 
-  useEffect(() => {
-    void dataSource.listTickets().then(setTickets);
+  const reloadTickets = useCallback(async () => {
+    try {
+      const next = await dataSource.listTickets();
+      setTickets(next);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not load GitHub issues.");
+    }
   }, [dataSource]);
+
+  useEffect(() => {
+    void reloadTickets();
+  }, [reloadTickets]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -107,12 +121,19 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
         <div className="tk-card-body">
           <div className="tk-card-top">
             <span className="tk-type">{TYPE_LABEL[props.Type]}</span>
-            <span className="tk-card-id">{props.Id}</span>
+            <span className="tk-card-id">{props.GitHubIssue ? "#" + props.GitHubIssue : props.Id}</span>
             <span className="tk-priority" style={{ color: PRIORITY_TEXT_COLOR[props.Priority] }}>
               {props.Priority}
             </span>
           </div>
           <div className="tk-card-title">{props.Title}</div>
+          {props.Labels?.length ? (
+            <div className="tk-card-labels">
+              {props.Labels.slice(0, 4).map((label) => (
+                <span key={label} className="tk-label">{label}</span>
+              ))}
+            </div>
+          ) : null}
           <div className="tk-card-foot">
             <span
               className={"tk-avatar" + (props.Assignee === "UA" ? " tk-avatar-empty" : "")}
@@ -121,9 +142,20 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
               {props.Assignee === "UA" ? "–" : props.Assignee}
             </span>
             <span className={"tk-due" + (overdue ? " tk-due-overdue" : "")}>
-              {formatDue(props.DueDate)}
+              {props.DueDate ? formatDue(props.DueDate) : props.AssigneeName}
               {overdue ? <span className="tk-overdue-tag"> · overdue</span> : null}
             </span>
+            {props.Url ? (
+              <a
+                className="tk-card-link"
+                href={props.Url}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+              >
+                GitHub
+              </a>
+            ) : null}
           </div>
         </div>
       </div>
@@ -170,13 +202,16 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
 
   const persistChange = useCallback(
     async (changed: Ticket[]) => {
-      for (const c of changed) {
-        const merged = { ...(tickets.find((t) => t.Id === c.Id) as Ticket), ...c };
-        await dataSource.updateTicket(merged);
-      }
-    },
-    [dataSource, tickets],
-  );
+      try {
+        for (const c of changed) {
+          const merged = { ...(tickets.find((t) => t.Id === c.Id) as Ticket), ...c };
+          await dataSource.updateTicket(merged);
+        }
+      } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not update the GitHub issue.");
+      await reloadTickets();
+    }
+  }, [dataSource, tickets, reloadTickets]);
 
   const onActionComplete = (args: ActionEventArgs) => {
     const changed = (args.changedRecords ?? []) as Ticket[];
@@ -188,7 +223,7 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
       }),
     );
     void persistChange(changed);
-    setNotice(`Moved ${changed.map((c) => `${c.Id} → ${c.Status}`).join(", ")} (local persist).`);
+    setNotice(`Moved ${changed.map((c) => `${c.Id} → ${c.Status}`).join(", ")}.`);
   };
 
   const onApplyBoardAction = useCallback(
@@ -196,19 +231,30 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
       setTickets((prev) => {
         const next = applyBoardAction(prev, action);
         void (async () => {
-          for (const t of next) {
-            if (!prev.find((p) => p.Id === t.Id)) {
-              await dataSource.createTicket?.(t);
-            } else if (prev.find((p) => p.Id === t.Id && p.Status !== t.Status)) {
-              await dataSource.updateTicket(t);
+          try {
+            for (const t of next) {
+              if (!prev.find((p) => p.Id === t.Id)) {
+                if (dataSource.createTicket) {
+                  const created = await dataSource.createTicket({
+                    ...t,
+                    Body: (action.payload as { body?: string }).body || t.Body || "",
+                  });
+                  setTickets((current) => current.map((row) => (row.Id === t.Id ? created : row)));
+                }
+              } else if (prev.find((p) => p.Id === t.Id && p.Status !== t.Status)) {
+                await dataSource.updateTicket(t);
+              }
             }
+          } catch (err) {
+            setNotice(err instanceof Error ? err.message : "Could not save the approved board change.");
+            await reloadTickets();
           }
         })();
         setNotice(`Applied approved action: ${action.summary}`);
         return next;
       });
     },
-    [dataSource],
+    [dataSource, reloadTickets],
   );
 
   const openTicketFromKanban = (data: Record<string, unknown> | undefined, edit: boolean) => {
@@ -265,6 +311,7 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
     setEditing(null);
     setDraftTitle("");
     setDraftNote("");
+    setDraftType("Story");
     setEditorOpen(true);
   };
 
@@ -277,33 +324,38 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
 
   const saveTicketForm = async () => {
     if (!draftTitle.trim()) return;
+    try {
     if (editing) {
       const updated = { ...editing, Title: draftTitle.trim() };
       setTickets((prev) => prev.map((t) => (t.Id === editing.Id ? updated : t)));
-      await dataSource.updateTicket(updated);
-      setSelected(updated);
-      setNotice(`Updated ${editing.Id} title (local persist).`);
+      const saved = await dataSource.updateTicket(updated);
+      setTickets((prev) => prev.map((t) => (t.Id === editing.Id ? saved : t)));
+      setSelected(saved);
+      setNotice("Updated " + saved.Id + ".");
     } else {
-      const next = applyBoardAction(tickets, {
-        id: "local-create",
-        type: "create_ticket",
-        summary: draftTitle,
-        payload: {
-          title: draftTitle.trim(),
-          type: "Story",
-          status: "Triage",
-          priority: "Medium",
-          body: draftNote,
-        },
-      });
-      setTickets(next);
-      const created = next[next.length - 1];
-      if (created && dataSource.createTicket) {
-        await dataSource.createTicket(created);
+      const draft: Ticket = {
+        Id: "new",
+        Title: draftTitle.trim(),
+        Type: draftType,
+        Status: "Triage",
+        Priority: "Medium",
+        Assignee: "UA",
+        AssigneeName: "Unassigned",
+        DueDate: "",
+        Body: draftNote,
+      };
+      if (!dataSource.createTicket) {
+        setNotice("Creating tickets is not available.");
+        return;
       }
-      setNotice(`Created ${created?.Id ?? "ticket"} (local persist).`);
+      const created = await dataSource.createTicket(draft);
+      setTickets((prev) => [...prev.filter((t) => t.Id !== created.Id), created]);
+      setNotice("Created " + created.Id + ".");
     }
     setEditorOpen(false);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not save the ticket.");
+    }
   };
 
   useEffect(() => {
@@ -327,8 +379,8 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
           <div className="tk-head-text">
             <h2>Ticket board</h2>
             <p>
-              {tickets.length} {tickets.length === 1 ? "ticket" : "tickets"} · synced with{" "}
-              <a href={GITHUB_ISSUES_URL}>GitHub Issues</a> once #9 lands
+              {tickets.length} {tickets.length === 1 ? "ticket" : "tickets"} · loaded from{" "}
+              <a href={GITHUB_ISSUES_URL}>GitHub Issues</a>
             </p>
           </div>
           <div className="tk-head-actions">
@@ -353,8 +405,8 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
           <span className="tk-empty-icon" aria-hidden="true">▦</span>
           <h3 id="tk-empty-title">No tickets on the board yet</h3>
           <p>
-            Use <strong>New ticket</strong> above, or ask CodeBuddy to draft one. Cards will load from{" "}
-            <a href={GITHUB_ISSUES_URL}>GitHub Issues</a> when #9 connects the portal.
+            Use <strong>New ticket</strong> above, or ask CodeBuddy to draft one. Open issues from{" "}
+            <a href={GITHUB_ISSUES_URL}>GitHub Issues</a> appear here after staff sign-in.
           </p>
           <a className="tk-empty-link" href={GITHUB_ISSUES_URL}>
             Open GitHub Issues
@@ -489,8 +541,12 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
               </dd>
               <dt>GitHub</dt>
               <dd>
-                {selected.GitHubIssue ? (
-                  `Issue #${selected.GitHubIssue}`
+                {selected.Url ? (
+                  <a href={selected.Url} target="_blank" rel="noreferrer">
+                    Issue #{selected.GitHubIssue}
+                  </a>
+                ) : selected.GitHubIssue ? (
+                  "Issue #" + selected.GitHubIssue
                 ) : (
                   <a href={GITHUB_ISSUES_URL}>Not linked yet</a>
                 )}
@@ -521,6 +577,16 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
                 autoFocus
               />
             </label>
+            {!editing ? (
+              <label>
+                Type
+                <select value={draftType} onChange={(e) => setDraftType(e.target.value as TicketType)}>
+                  {CREATE_TYPES.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <TicketNoteEditor
               value={draftNote}
               onChange={setDraftNote}

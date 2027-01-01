@@ -33,7 +33,5 @@ export class InMemoryTicketsDataSource implements TicketsDataSource {
   }
 }
 
-/** Production portal starts with no tickets until #9 wires GitHub Issues + Project. */
-export function createDefaultTicketsDataSource(): TicketsDataSource {
-  return new InMemoryTicketsDataSource();
-}
+/** Local builds without an API URL stay in memory. Deployed builds load GitHub Issues. */
+export { createDefaultTicketsDataSource } from "./githubIssues";

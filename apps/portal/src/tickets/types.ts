@@ -1,6 +1,6 @@
 export type TicketStatus = "Triage" | "To Do" | "In Progress" | "Review" | "Done";
 
-export type TicketType = "Epic" | "Story" | "Bug" | "Chore";
+export type TicketType = "Epic" | "Story" | "Bug" | "Chore" | "Task";
 
 export type TicketPriority = "High" | "Medium" | "Low";
 
@@ -14,6 +14,9 @@ export interface Ticket {
   AssigneeName: string;
   DueDate: string;
   GitHubIssue?: number;
+  Body?: string;
+  Url?: string;
+  Labels?: string[];
 }
 
 export const STATUSES: TicketStatus[] = ["Triage", "To Do", "In Progress", "Review", "Done"];

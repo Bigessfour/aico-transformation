@@ -1,0 +1,119 @@
+import { codebuddyApiBaseUrl } from "../config/staffEnv";
+import type { TicketsDataSource } from "./dataSource";
+import { InMemoryTicketsDataSource } from "./dataSource";
+import type { Ticket, TicketPriority, TicketStatus, TicketType } from "./types";
+
+export interface GitHubIssueDto {
+  number: number;
+  title: string;
+  body: string;
+  labels: string[];
+  type: TicketType;
+  status: TicketStatus;
+  priority: TicketPriority;
+  assignee: string;
+  assigneeInitials: string;
+  url: string;
+}
+
+export interface IssuesListResponse {
+  issues: GitHubIssueDto[];
+  writesEnabled: boolean;
+  authenticated: boolean;
+}
+
+export function issueToTicket(issue: GitHubIssueDto): Ticket {
+  const assignee = issue.assignee || "";
+  return {
+    Id: "#" + issue.number,
+    Title: issue.title,
+    Type: issue.type,
+    Status: issue.status,
+    Priority: issue.priority,
+    Assignee: assignee ? issue.assigneeInitials || assignee.slice(0, 2).toUpperCase() : "UA",
+    AssigneeName: assignee || "Unassigned",
+    DueDate: "",
+    GitHubIssue: issue.number,
+    Body: issue.body || "",
+    Url: issue.url,
+    Labels: issue.labels || [],
+  };
+}
+
+export class GitHubTicketsDataSource implements TicketsDataSource {
+  writesEnabled = false;
+  private readonly baseUrl: string;
+  private readonly getAuthHeaders: () => Promise<Record<string, string>>;
+
+  constructor(baseUrl: string, getAuthHeaders: () => Promise<Record<string, string>>) {
+    this.baseUrl = baseUrl.replace(/\/$/, "");
+    this.getAuthHeaders = getAuthHeaders;
+  }
+
+  private async request(path: string, init: RequestInit = {}): Promise<Response> {
+    const headers = await this.getAuthHeaders();
+    const res = await fetch(this.baseUrl + path, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...headers,
+        ...(init.headers || {}),
+      },
+    });
+    if (!res.ok) {
+      let message = "GitHub issues request failed (" + res.status + ").";
+      try {
+        const parsed = (await res.json()) as { error?: string };
+        if (parsed.error) message = parsed.error;
+      } catch {
+        /* keep status message */
+      }
+      throw new Error(message);
+    }
+    return res;
+  }
+
+  async listTickets(): Promise<Ticket[]> {
+    const res = await this.request("/issues");
+    const payload = (await res.json()) as IssuesListResponse;
+    this.writesEnabled = Boolean(payload.writesEnabled);
+    return (payload.issues || []).map(issueToTicket);
+  }
+
+  async createTicket(ticket: Ticket): Promise<Ticket> {
+    const res = await this.request("/issues", {
+      method: "POST",
+      body: JSON.stringify({
+        title: ticket.Title,
+        body: ticket.Body || "",
+        type: ticket.Type,
+        status: ticket.Status || "Triage",
+      }),
+    });
+    const payload = (await res.json()) as { issue: GitHubIssueDto };
+    return issueToTicket(payload.issue);
+  }
+
+  async updateTicket(ticket: Ticket): Promise<Ticket> {
+    if (!ticket.GitHubIssue) {
+      throw new Error("This ticket is not linked to a GitHub issue.");
+    }
+    const res = await this.request("/issues/" + ticket.GitHubIssue, {
+      method: "PATCH",
+      body: JSON.stringify({
+        status: ticket.Status,
+        title: ticket.Title,
+      }),
+    });
+    const payload = (await res.json()) as { issue: GitHubIssueDto };
+    return issueToTicket(payload.issue);
+  }
+}
+
+export function createDefaultTicketsDataSource(
+  getAuthHeaders: () => Promise<Record<string, string>>,
+): TicketsDataSource {
+  const base = codebuddyApiBaseUrl();
+  if (!base) return new InMemoryTicketsDataSource();
+  return new GitHubTicketsDataSource(base, getAuthHeaders);
+}

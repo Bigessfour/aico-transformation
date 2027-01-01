@@ -1,16 +1,24 @@
 import { useMemo } from "react";
 import TicketKanban from "./components/TicketKanban";
-import { StaffAuthProvider } from "./auth/StaffAuthContext";
+import { StaffAuthProvider, useStaffAuth } from "./auth/StaffAuthContext";
 import { StaffAuthGate, StaffSessionControls } from "./auth/StaffAuthGate";
 import { createDefaultTicketsDataSource } from "./tickets/dataSource";
 import ThemeToggle from "./components/ThemeToggle";
 import "./App.css";
 
 export default function App() {
-  const dataSource = useMemo(() => createDefaultTicketsDataSource(), []);
-
   return (
     <StaffAuthProvider>
+      <PortalApp />
+    </StaffAuthProvider>
+  );
+}
+
+function PortalApp() {
+  const { getAuthHeaders } = useStaffAuth();
+  const dataSource = useMemo(() => createDefaultTicketsDataSource(getAuthHeaders), [getAuthHeaders]);
+
+  return (
     <div className="app-shell">
       <StaffAuthGate>
       <header className="app-header">
@@ -36,7 +44,6 @@ export default function App() {
       </footer>
       </StaffAuthGate>
     </div>
-    </StaffAuthProvider>
   );
 }
 

@@ -1,0 +1,499 @@
+"""GitHub Issues API for the staff portal Kanban.
+
+Routes (Cognito JWT at API Gateway):
+  GET   /issues
+  POST  /issues
+  PATCH /issues/{number}
+
+The GitHub token is read from Secrets Manager. Reads of the public repository
+fall back to unauthenticated GitHub requests when the secret is missing or is
+still the placeholder. Writes require a real token.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+import traceback
+import urllib.error
+import urllib.request
+from typing import Any
+
+REPO = os.environ.get("GITHUB_REPOSITORY", "codeplatoon-devops/aico-transformation")
+SECRET_ID = os.environ.get("GITHUB_TOKEN_SECRET_ID", "aico-transformation/github-token")
+PLACEHOLDERS = {"", "PLACEHOLDER", "placeholder", "changeme", "TODO"}
+CACHE_TTL_SECONDS = 30
+GITHUB_API = "https://api.github.com"
+
+STATUSES = ("Triage", "To Do", "In Progress", "Review", "Done")
+STATUS_LABELS = {
+    "Triage": "status:triage",
+    "To Do": "status:to-do",
+    "In Progress": "status:in-progress",
+    "Review": "status:review",
+    "Done": "status:done",
+}
+STATUS_BY_LABEL = {
+    "status:triage": "Triage",
+    "status:to-do": "To Do",
+    "status:todo": "To Do",
+    "status:in-progress": "In Progress",
+    "status:review": "Review",
+    "status:done": "Done",
+}
+TYPE_LABELS = {
+    "Epic": "type:epic",
+    "Story": "type:story",
+    "Bug": "type:bug",
+    "Chore": "type:chore",
+    "Task": "type:task",
+}
+TYPE_BY_LABEL = {v: k for k, v in TYPE_LABELS.items()}
+PRIORITY_BY_LABEL = {
+    "priority:high": "High",
+    "priority:medium": "Medium",
+    "priority:low": "Low",
+}
+STATUS_COLORS = {
+    "status:triage": "d4c5f9",
+    "status:to-do": "c5def5",
+    "status:in-progress": "fbca04",
+    "status:review": "f9d0c4",
+    "status:done": "0e8a16",
+}
+
+_cache: dict[str, Any] = {"expires": 0.0, "etag": None, "issues": None, "authenticated": False}
+_token_cache: dict[str, Any] = {"expires": 0.0, "token": None}
+
+
+class GitHubError(Exception):
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+        self.message = message
+
+
+def _allowed_origins() -> list[str]:
+    raw = os.environ.get("ALLOWED_CORS_ORIGINS", "")
+    return [s.strip() for s in raw.split(",") if s.strip()]
+
+
+def _origin(event: Any) -> str | None:
+    if not isinstance(event, dict):
+        return None
+    headers = event.get("headers")
+    if not isinstance(headers, dict):
+        return None
+    for key, value in headers.items():
+        if isinstance(key, str) and key.lower() == "origin" and isinstance(value, str):
+            return value
+    return None
+
+
+def _cors_headers(origin_header: str | None) -> dict[str, str]:
+    allowed = _allowed_origins()
+    origin = (origin_header or "").strip()
+    allow_origin = origin if origin in allowed else (allowed[0] if allowed else "http://localhost:5173")
+    return {
+        "Access-Control-Allow-Origin": allow_origin,
+        "Access-Control-Allow-Headers": "Authorization,Content-Type",
+        "Access-Control-Allow-Methods": "GET,POST,PATCH,OPTIONS",
+        "Vary": "Origin",
+    }
+
+
+def _json(status: int, body: object, origin: str | None, extra_headers: dict[str, str] | None = None) -> dict:
+    headers = {"Content-Type": "application/json", **_cors_headers(origin)}
+    if extra_headers:
+        headers.update(extra_headers)
+    return {"statusCode": status, "headers": headers, "body": json.dumps(body)}
+
+
+def _method(event: dict) -> str:
+    return ((event.get("requestContext") or {}).get("http") or {}).get("method") or event.get("httpMethod") or "GET"
+
+
+def _path(event: dict) -> str:
+    return event.get("rawPath") or event.get("path") or "/"
+
+
+def _claims(event: dict) -> dict:
+    return ((event.get("requestContext") or {}).get("authorizer") or {}).get("jwt", {}).get("claims") or {}
+
+
+def _parse_body(event: dict) -> dict:
+    raw = event.get("body") or ""
+    if event.get("isBase64Encoded") and raw:
+        import base64
+
+        raw = base64.b64decode(raw, validate=True).decode("utf-8")
+    if not isinstance(raw, str):
+        raise ValueError("Invalid request body.")
+    if len(raw.encode("utf-8")) > 20000:
+        raise OverflowError("Request body too large.")
+    if not raw.strip():
+        return {}
+    parsed = json.loads(raw)
+    if not isinstance(parsed, dict):
+        raise ValueError("Request body must be a JSON object.")
+    return parsed
+
+
+def _secret_token() -> str | None:
+    now = time.time()
+    if _token_cache["expires"] > now:
+        return _token_cache["token"]
+    token = None
+    try:
+        import boto3
+
+        client = boto3.client("secretsmanager")
+        value = client.get_secret_value(SecretId=SECRET_ID).get("SecretString") or ""
+        value = value.strip()
+        if value.startswith("{"):
+            try:
+                parsed = json.loads(value)
+                value = str(parsed.get("token") or parsed.get("GITHUB_TOKEN") or "").strip()
+            except json.JSONDecodeError:
+                pass
+        if value not in PLACEHOLDERS:
+            token = value
+    except Exception as err:
+        print("github-issues secret read failed", type(err).__name__)
+        token = None
+    _token_cache["token"] = token
+    _token_cache["expires"] = now + 60
+    return token
+
+
+def _github(method: str, path: str, token: str | None, body: object | None = None, etag: str | None = None) -> tuple[int, Any, dict[str, str]]:
+    data = None if body is None else json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(GITHUB_API + path, data=data, method=method)
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("X-GitHub-Api-Version", "2022-11-28")
+    req.add_header("User-Agent", "aico-transformation-portal")
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    if etag:
+        req.add_header("If-None-Match", etag)
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as res:
+            raw = res.read().decode("utf-8")
+            headers = {k.lower(): v for k, v in res.headers.items()}
+            parsed = json.loads(raw) if raw else None
+            return res.status, parsed, headers
+    except urllib.error.HTTPError as err:
+        raw = err.read().decode("utf-8", errors="replace")
+        headers = {k.lower(): v for k, v in err.headers.items()} if err.headers else {}
+        if err.code == 304:
+            return 304, None, headers
+        try:
+            parsed = json.loads(raw) if raw else None
+        except json.JSONDecodeError:
+            parsed = None
+        message = "GitHub request failed."
+        if isinstance(parsed, dict) and isinstance(parsed.get("message"), str):
+            message = parsed["message"]
+        raise GitHubError(err.code, message) from err
+    except urllib.error.URLError as err:
+        raise GitHubError(502, "Could not reach GitHub.") from err
+
+
+def _label_names(issue: dict) -> list[str]:
+    names = []
+    for label in issue.get("labels") or []:
+        if isinstance(label, str):
+            names.append(label)
+        elif isinstance(label, dict) and isinstance(label.get("name"), str):
+            names.append(label["name"])
+    return names
+
+
+def _status_from_labels(labels: list[str]) -> str:
+    found = [STATUS_BY_LABEL[name] for name in labels if name in STATUS_BY_LABEL]
+    if not found:
+        return "Triage"
+    for status in reversed(STATUSES):
+        if status in found:
+            return status
+    return found[0]
+
+
+def _type_from_labels(labels: list[str]) -> str:
+    for name in labels:
+        if name in TYPE_BY_LABEL:
+            return TYPE_BY_LABEL[name]
+    if "bug" in labels:
+        return "Bug"
+    return "Story"
+
+
+def _priority_from_labels(labels: list[str]) -> str:
+    for name in labels:
+        if name in PRIORITY_BY_LABEL:
+            return PRIORITY_BY_LABEL[name]
+    return "Medium"
+
+
+def _initials(name: str) -> str:
+    parts = [p for p in re.split(r"[\s._-]+", name) if p]
+    if not parts:
+        return "UA"
+    if len(parts) == 1:
+        return parts[0][:2].upper()
+    return (parts[0][0] + parts[-1][0]).upper()
+
+
+def map_issue(issue: dict) -> dict:
+    labels = _label_names(issue)
+    assignees = []
+    for person in issue.get("assignees") or []:
+        if isinstance(person, dict) and isinstance(person.get("login"), str):
+            assignees.append(person["login"])
+    if not assignees and isinstance(issue.get("assignee"), dict) and isinstance(issue["assignee"].get("login"), str):
+        assignees.append(issue["assignee"]["login"])
+    assignee = assignees[0] if assignees else ""
+    number = issue.get("number")
+    return {
+        "number": number,
+        "title": issue.get("title") or "",
+        "body": issue.get("body") or "",
+        "state": issue.get("state") or "open",
+        "labels": labels,
+        "type": _type_from_labels(labels),
+        "status": _status_from_labels(labels),
+        "priority": _priority_from_labels(labels),
+        "assignee": assignee,
+        "assignees": assignees,
+        "assigneeInitials": _initials(assignee) if assignee else "UA",
+        "url": issue.get("html_url") or f"https://github.com/{REPO}/issues/{number}",
+    }
+
+
+def _next_link(link_header: str | None) -> str | None:
+    if not link_header:
+        return None
+    for part in link_header.split(","):
+        if 'rel="next"' in part:
+            match = re.search(r"<([^>]+)>", part)
+            if match:
+                url = match.group(1)
+                if url.startswith(GITHUB_API):
+                    return url[len(GITHUB_API) :]
+    return None
+
+
+def list_issues(token: str | None) -> list[dict]:
+    issues: list[dict] = []
+    path = f"/repos/{REPO}/issues?state=open&per_page=100"
+    etag = _cache.get("etag") if token == _cache.get("token") else None
+    first = True
+    while path:
+        status, payload, headers = _github("GET", path, token, etag=etag if first else None)
+        if first and status == 304 and isinstance(_cache.get("issues"), list):
+            _cache["expires"] = time.time() + CACHE_TTL_SECONDS
+            return _cache["issues"]
+        if not isinstance(payload, list):
+            raise GitHubError(502, "GitHub returned an unexpected issue list.")
+        for item in payload:
+            if isinstance(item, dict) and "pull_request" not in item:
+                issues.append(map_issue(item))
+        if first:
+            _cache["etag"] = headers.get("etag")
+            _cache["token"] = token
+        first = False
+        path = _next_link(headers.get("link"))
+    issues.sort(key=lambda row: row.get("number") or 0)
+    _cache["issues"] = issues
+    _cache["authenticated"] = bool(token)
+    _cache["expires"] = time.time() + CACHE_TTL_SECONDS
+    return issues
+
+
+def _ensure_label(token: str, name: str) -> None:
+    try:
+        _github("GET", f"/repos/{REPO}/labels/{urllib.request.quote(name)}", token)
+        return
+    except GitHubError as err:
+        if err.status != 404:
+            raise
+    try:
+        _github(
+            "POST",
+            f"/repos/{REPO}/labels",
+            token,
+            {"name": name, "color": STATUS_COLORS.get(name, "ededed"), "description": "Portal Kanban status"},
+        )
+    except GitHubError as err:
+        if err.status != 422:
+            raise
+
+
+def _invalidate() -> None:
+    _cache["expires"] = 0.0
+    _cache["issues"] = None
+    _cache["etag"] = None
+
+
+def create_issue(token: str, body: dict) -> dict:
+    title = body.get("title")
+    text = body.get("body", "")
+    kind = body.get("type", "Story")
+    if not isinstance(title, str) or not title.strip():
+        raise GitHubError(400, "title is required.")
+    if len(title.strip()) > 500:
+        raise GitHubError(400, "title exceeds 500 characters.")
+    if text is None:
+        text = ""
+    if not isinstance(text, str):
+        raise GitHubError(400, "body must be a string.")
+    if len(text) > 8000:
+        raise GitHubError(400, "body exceeds 8000 characters.")
+    if kind not in TYPE_LABELS:
+        raise GitHubError(400, "type must be Epic, Story, Bug, Chore, or Task.")
+    status = body.get("status", "Triage")
+    if status not in STATUS_LABELS:
+        raise GitHubError(400, "status must be Triage, To Do, In Progress, Review, or Done.")
+    labels = [TYPE_LABELS[kind], STATUS_LABELS[status]]
+    _ensure_label(token, STATUS_LABELS[status])
+    _, created, _ = _github(
+        "POST",
+        f"/repos/{REPO}/issues",
+        token,
+        {"title": title.strip(), "body": text, "labels": labels},
+    )
+    if not isinstance(created, dict):
+        raise GitHubError(502, "GitHub did not return the created issue.")
+    _invalidate()
+    return map_issue(created)
+
+
+def update_issue(token: str, number: int, body: dict) -> dict:
+    if "status" in body and body.get("status") not in STATUS_LABELS:
+        raise GitHubError(400, "status must be Triage, To Do, In Progress, Review, or Done.")
+    if "type" in body and body.get("type") not in TYPE_LABELS:
+        raise GitHubError(400, "type must be Epic, Story, Bug, Chore, or Task.")
+    _, current, _ = _github("GET", f"/repos/{REPO}/issues/{number}", token)
+    if not isinstance(current, dict) or "pull_request" in current:
+        raise GitHubError(404, "Issue not found.")
+    labels = _label_names(current)
+    patch: dict[str, Any] = {}
+    if "title" in body:
+        title = body.get("title")
+        if not isinstance(title, str) or not title.strip():
+            raise GitHubError(400, "title must be a non-empty string.")
+        if len(title.strip()) > 500:
+            raise GitHubError(400, "title exceeds 500 characters.")
+        patch["title"] = title.strip()
+    if "body" in body:
+        text = body.get("body")
+        if not isinstance(text, str):
+            raise GitHubError(400, "body must be a string.")
+        if len(text) > 8000:
+            raise GitHubError(400, "body exceeds 8000 characters.")
+        patch["body"] = text
+    if "status" in body:
+        status = body.get("status")
+        if status not in STATUS_LABELS:
+            raise GitHubError(400, "status must be Triage, To Do, In Progress, Review, or Done.")
+        wanted = STATUS_LABELS[status]
+        _ensure_label(token, wanted)
+        kept = [name for name in labels if name not in STATUS_BY_LABEL]
+        kept.append(wanted)
+        patch["labels"] = kept
+    if "type" in body:
+        kind = body.get("type")
+        if kind not in TYPE_LABELS:
+            raise GitHubError(400, "type must be Epic, Story, Bug, Chore, or Task.")
+        base = patch.get("labels", labels)
+        kept = [name for name in base if name not in TYPE_BY_LABEL]
+        kept.append(TYPE_LABELS[kind])
+        patch["labels"] = kept
+    if not patch:
+        raise GitHubError(400, "Provide status, title, body, or type.")
+    _, updated, _ = _github("PATCH", f"/repos/{REPO}/issues/{number}", token, patch)
+    if not isinstance(updated, dict):
+        raise GitHubError(502, "GitHub did not return the updated issue.")
+    _invalidate()
+    return map_issue(updated)
+
+
+def _issue_number(path: str) -> int | None:
+    match = re.fullmatch(r"/issues/(\d+)", path.rstrip("/") or "/")
+    if not match:
+        return None
+    return int(match.group(1))
+
+
+def handler(event, context):
+    origin = _origin(event)
+    try:
+        if not isinstance(event, dict):
+            return _json(400, {"error": "Invalid request event."}, origin)
+        method = _method(event)
+        if method == "OPTIONS":
+            return {"statusCode": 204, "headers": _cors_headers(origin), "body": ""}
+        claims = _claims(event)
+        if not claims.get("sub"):
+            return _json(401, {"error": "Unauthorized — staff sign-in required."}, origin)
+
+        path = _path(event).rstrip("/") or "/"
+        token = _secret_token()
+
+        if method == "GET" and path == "/issues":
+            now = time.time()
+            if isinstance(_cache.get("issues"), list) and _cache.get("expires", 0) > now and _cache.get("token") == token:
+                issues = _cache["issues"]
+            else:
+                issues = list_issues(token)
+            return _json(
+                200,
+                {
+                    "issues": issues,
+                    "repository": REPO,
+                    "authenticated": bool(token),
+                    "writesEnabled": bool(token),
+                },
+                origin,
+            )
+
+        if method == "POST" and path == "/issues":
+            if not token:
+                return _json(503, {"error": "GitHub writes need a token in Secrets Manager (aico-transformation/github-token)."}, origin)
+            try:
+                body = _parse_body(event)
+            except OverflowError:
+                return _json(413, {"error": "Request body too large."}, origin)
+            except (ValueError, json.JSONDecodeError):
+                return _json(400, {"error": "Invalid JSON body."}, origin)
+            return _json(201, {"issue": create_issue(token, body)}, origin)
+
+        number = _issue_number(path)
+        if method == "PATCH" and number is not None:
+            if not token:
+                return _json(503, {"error": "GitHub writes need a token in Secrets Manager (aico-transformation/github-token)."}, origin)
+            try:
+                body = _parse_body(event)
+            except OverflowError:
+                return _json(413, {"error": "Request body too large."}, origin)
+            except (ValueError, json.JSONDecodeError):
+                return _json(400, {"error": "Invalid JSON body."}, origin)
+            return _json(200, {"issue": update_issue(token, number, body)}, origin)
+
+        if method not in ("GET", "POST", "PATCH"):
+            return _json(405, {"error": "Method not allowed."}, origin)
+        return _json(404, {"error": "Not found."}, origin)
+    except GitHubError as err:
+        status = err.status if err.status in (400, 401, 403, 404, 409, 422) else 502
+        if err.status == 403 and "rate limit" in err.message.lower():
+            status = 429
+        message = err.message
+        if status == 502:
+            message = "GitHub could not complete the request."
+        return _json(status, {"error": message}, origin)
+    except Exception:
+        traceback.print_exc()
+        return _json(500, {"error": "The issues service could not complete the request."}, origin)
