@@ -66,3 +66,99 @@
 .app-footer a {
   color: #0969da;
 }
+/* ---- UX pass: app shell (8px grid) ---- */
+:root {
+  --ux-bg: #f5f6f8;
+  --ux-surface: #ffffff;
+  --ux-surface-muted: #f8f9fb;
+  --ux-border: #e6e8ec;
+  --ux-text: #1f2328;
+  --ux-text-muted: #5f6b7a;
+  --ux-accent: #2563eb;
+  --ux-radius: 12px;
+  --ux-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+}
+
+.app-shell {
+  background: var(--ux-bg);
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  min-height: 64px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--ux-border);
+  box-sizing: border-box;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 16px;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.brand-title {
+  font-size: 15px;
+}
+
+.brand-sub {
+  font-size: 12px;
+}
+
+.app-header-end {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.app-header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+
+.app-header .nav-active {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.app-main {
+  padding: 24px;
+  max-width: 1600px;
+}
+
+.app-footer {
+  border-top: 1px solid var(--ux-border);
+  background: transparent;
+  padding: 16px 24px;
+}
+
+@media (max-width: 720px) {
+  .app-header,
+  .app-main {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

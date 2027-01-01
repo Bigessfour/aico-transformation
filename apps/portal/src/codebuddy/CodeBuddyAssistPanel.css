@@ -1,29 +1,72 @@
 .cb-assist-panel {
-  flex: 0 0 min(420px, 38vw);
-  min-width: 320px;
-  border-left: 1px solid #e5e7eb;
-  background: #fafafa;
+  flex: 1 1 auto;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e6e8ec;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 8rem);
+  overflow: hidden;
+  max-height: calc(100vh - 160px);
+  position: sticky;
+  top: 88px;
 }
 
 .cb-assist-head {
-  padding: 0.75rem 1rem 0.25rem;
+  padding: 16px 16px 8px;
+}
+
+.cb-assist-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .cb-assist-head h3 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 16px;
+  line-height: 24px;
 }
 
-.cb-assist-head p {
-  margin: 0.25rem 0 0;
-  font-size: 0.8rem;
-  color: #6b7280;
+.cb-assist-mark {
+  color: #4f46e5;
+}
+
+.cb-assist-collapse {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #5f6b7a;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cb-assist-collapse:hover {
+  background: #f1f3f6;
+}
+
+.cb-assist-context {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #1f2328;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cb-assist-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #5f6b7a;
 }
 
 #aico-codebuddy-assist {
   flex: 1;
   min-height: 0;
+  border: none;
 }

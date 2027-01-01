@@ -352,3 +352,315 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* ---- UX pass: board, toolbar, empty state, editor (8px grid) ---- */
+.tk-layout {
+  gap: 16px;
+  min-height: calc(100vh - 160px);
+}
+
+.tk-board {
+  background: var(--ux-surface, #fff);
+  border: 1px solid var(--ux-border, #e6e8ec);
+  border-radius: var(--ux-radius, 12px);
+  box-shadow: var(--ux-shadow, 0 1px 2px rgb(16 24 40 / 0.05));
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.tk-head {
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.tk-head h2 {
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+
+.tk-head p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.tk-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tk-btn-lg.e-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.tk-toolbar {
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  margin-bottom: 16px;
+  background: var(--ux-surface-muted, #f8f9fb);
+  border-radius: 8px;
+}
+
+.tk-toolbar input,
+.tk-toolbar select {
+  min-height: 40px;
+  padding: 0 12px;
+  border-color: var(--ux-border, #e6e8ec);
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.tk-filter-count {
+  font-size: 12px;
+  color: #5f6b7a;
+  padding: 0 8px;
+}
+
+.tk-status {
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 13px;
+}
+
+/* Empty state */
+.tk-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: none;
+  margin: 0 0 16px;
+  padding: 32px 24px;
+  border: 1px dashed #d6dae1;
+  border-radius: 12px;
+  background: var(--ux-surface-muted, #f8f9fb);
+}
+
+.tk-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 24px;
+}
+
+.tk-empty h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+.tk-empty p {
+  max-width: 480px;
+  margin-bottom: 16px;
+}
+
+.tk-empty-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.tk-empty-link {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Cards: key fields only, softer surface */
+.tk-card {
+  border-radius: 8px;
+}
+
+.tk-card-body {
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+.tk-card-title {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Kanban columns: lighter chrome */
+#aico-tickets.e-kanban .e-kanban-table.e-content-table .e-content-row:not(.e-swimlane-row) td,
+#aico-tickets.e-kanban .e-kanban-header .e-header-cells {
+  background-color: #f8f9fb;
+}
+
+#aico-tickets.e-kanban .e-kanban-table {
+  border-color: transparent;
+}
+
+#aico-tickets.e-kanban .e-card {
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+}
+
+/* Detail side panel */
+.tk-side {
+  padding: 24px;
+  border-left: 1px solid var(--ux-border, #e6e8ec);
+  box-shadow: -8px 0 24px rgb(16 24 40 / 0.08);
+}
+
+.tk-side-head button {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.tk-side dl {
+  gap: 8px 16px;
+  margin-top: 16px;
+}
+
+.tk-buddy-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-color: #d6dae1;
+  background: #fff;
+  color: #1f2328;
+}
+
+/* Editor modal */
+.tk-modal {
+  inset: 8% auto auto 50%;
+  width: min(560px, 92vw);
+  padding: 24px;
+  border: 1px solid var(--ux-border, #e6e8ec);
+  border-radius: 16px;
+  box-shadow: 0 24px 48px rgb(16 24 40 / 0.16);
+  box-sizing: border-box;
+}
+
+.tk-modal h3 {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+
+.tk-modal label {
+  margin: 0 0 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #424a53;
+}
+
+.tk-modal input,
+.tk-note-editor textarea {
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #d6dae1;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.tk-note-editor label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #424a53;
+}
+
+.tk-modal-actions {
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #eef0f3;
+}
+
+.tk-modal-actions .e-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+}
+
+.tk-inline-accept,
+.tk-inline-discard {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #d6dae1;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* CodeBuddy slot + collapsed state */
+.tk-assist-slot {
+  flex: 0 0 min(400px, 34vw);
+  min-width: 320px;
+  display: flex;
+}
+
+.tk-assist-slot[hidden] {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .tk-layout {
+    flex-direction: column;
+  }
+
+  .tk-assist-slot {
+    flex-basis: auto;
+    min-width: 0;
+  }
+}
+
+/* ---- UX pass fixes: card meta on one line; details as a focused dialog ---- */
+.tk-card-top {
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.tk-type,
+.tk-card-id,
+.tk-priority {
+  white-space: nowrap;
+}
+
+.tk-card-foot {
+  gap: 8px;
+}
+
+.tk-due {
+  text-align: right;
+}
+
+.tk-side {
+  position: fixed;
+  top: 12%;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, 92vw);
+  max-height: 76vh;
+  border: 1px solid var(--ux-border, #e6e8ec);
+  border-radius: 16px;
+  box-shadow: 0 24px 48px rgb(16 24 40 / 0.16);
+  padding: 24px;
+}
+
+.tk-side h3 {
+  margin: 12px 0 0;
+  font-size: 18px;
+  line-height: 26px;
+}

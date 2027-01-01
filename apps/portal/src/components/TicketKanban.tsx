@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import {
   KanbanComponent,
   ColumnsDirective,
@@ -47,6 +48,24 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
   const [draftTitle, setDraftTitle] = useState("");
   const [draftNote, setDraftNote] = useState("");
   const [editing, setEditing] = useState<Ticket | null>(null);
+  const [assistOpen, setAssistOpen] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("aico.codebuddy.open") !== "false";
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleAssist = () => {
+    setAssistOpen((open) => {
+      try {
+        window.localStorage.setItem("aico.codebuddy.open", String(!open));
+      } catch {
+        /* storage unavailable: keep the choice for this visit only */
+      }
+      return !open;
+    });
+  };
 
   useEffect(() => {
     void dataSource.listTickets().then(setTickets);
@@ -83,8 +102,8 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
               {props.Assignee === "UA" ? "–" : props.Assignee}
             </span>
             <span className={"tk-due" + (overdue ? " tk-due-overdue" : "")}>
-              Due {formatDue(props.DueDate)}
-              {overdue ? " · overdue" : ""}
+              {formatDue(props.DueDate)}
+              {overdue ? <span className="tk-overdue-tag"> · overdue</span> : null}
             </span>
           </div>
         </div>
@@ -201,39 +220,48 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
   };
 
   return (
-    <div className="tk-layout">
+    <div className={"tk-layout" + (assistOpen ? "" : " tk-assist-collapsed")}>
       <div className="tk-board">
         <header className="tk-head">
-          <div>
+          <div className="tk-head-text">
             <h2>Ticket board</h2>
             <p>
-              Kanban view for GitHub Issues + Project (
-              <a href={GITHUB_ISSUES_URL}>track work in the repo</a>
-              ). Issue #9 will load cards from GitHub.
+              {tickets.length} {tickets.length === 1 ? "ticket" : "tickets"} · synced with{" "}
+              <a href={GITHUB_ISSUES_URL}>GitHub Issues</a> once #9 lands
             </p>
           </div>
-          <button type="button" className="tk-create-btn" onClick={openCreate}>
-            + New ticket
-          </button>
+          <div className="tk-head-actions">
+            <ButtonComponent
+              cssClass="e-primary tk-btn-lg"
+              iconCss="e-icons e-plus"
+              content="New ticket"
+              onClick={openCreate}
+            />
+            <ButtonComponent
+              cssClass={"e-outline tk-btn-lg tk-assist-toggle" + (assistOpen ? " e-active" : "")}
+              content={assistOpen ? "Hide CodeBuddy" : "CodeBuddy"}
+              aria-pressed={assistOpen ? "true" : "false"}
+              aria-controls="aico-codebuddy-panel"
+              onClick={toggleAssist}
+            />
+          </div>
         </header>
 
       {tickets.length === 0 ? (
         <section className="tk-empty" aria-labelledby="tk-empty-title">
+          <span className="tk-empty-icon" aria-hidden="true">▦</span>
           <h3 id="tk-empty-title">No tickets on the board yet</h3>
           <p>
-            Work is tracked as GitHub Issues in{" "}
-            <a href={GITHUB_ISSUES_URL}>codeplatoon-devops/aico-transformation</a>. Epics #8–#17 are in the
-            backlog; this board will populate when issue #9 connects the portal to Issues and the Project.
+            Use <strong>New ticket</strong> above, or ask CodeBuddy to draft one. Cards will load from{" "}
+            <a href={GITHUB_ISSUES_URL}>GitHub Issues</a> when #9 connects the portal.
           </p>
-          <p>
-            <a className="tk-empty-cta" href={GITHUB_ISSUES_URL}>
-              Open GitHub Issues
-            </a>
-          </p>
+          <a className="tk-empty-link" href={GITHUB_ISSUES_URL}>
+            Open GitHub Issues
+          </a>
         </section>
       ) : null}
 
-        <div className="tk-toolbar">
+        <div className="tk-toolbar" role="group" aria-label="Find tickets">
           <input
             aria-label="Search tickets"
             placeholder="Search ID, title, type…"
@@ -246,6 +274,11 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
               <option key={p}>{p}</option>
             ))}
           </select>
+          {search || priority !== "All" ? (
+            <span className="tk-filter-count">
+              {visible.length} of {tickets.length} shown
+            </span>
+          ) : null}
         </div>
 
         {notice ? (
@@ -278,7 +311,7 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
         </KanbanComponent>
 
         {selected ? (
-          <aside className="tk-side" role="dialog" aria-label={`${selected.Id} details`}>
+          <aside className="tk-side" role="dialog" aria-modal="true" aria-label={`${selected.Id} details`}>
             <div className="tk-side-head">
               <span className="tk-card-id">{selected.Id}</span>
               <button type="button" aria-label="Close" onClick={() => setSelected(null)}>
@@ -315,7 +348,7 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
         ) : null}
 
         {editorOpen ? (
-          <aside className="tk-modal" role="dialog" aria-labelledby="tk-modal-title">
+          <aside className="tk-modal" role="dialog" aria-modal="true" aria-labelledby="tk-modal-title">
             <h3 id="tk-modal-title">{editing ? `Edit ${editing.Id}` : "New ticket"}</h3>
             <label>
               Title
@@ -328,23 +361,27 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
               authEnabled={authEnabled}
             />
             <div className="tk-modal-actions">
-              <button type="button" onClick={() => setEditorOpen(false)}>
-                Cancel
-              </button>
-              <button type="button" className="tk-create-btn" onClick={() => void saveTicketForm()}>
-                Save
-              </button>
+              <ButtonComponent cssClass="e-outline" content="Cancel" onClick={() => setEditorOpen(false)} />
+              <ButtonComponent
+                cssClass="e-primary"
+                content={editing ? "Save changes" : "Create ticket"}
+                disabled={!draftTitle.trim()}
+                onClick={() => void saveTicketForm()}
+              />
             </div>
           </aside>
         ) : null}
       </div>
 
-      <CodeBuddyAssistPanel
-        selectedTicket={selected}
-        getAuthHeaders={getAuthHeaders}
-        authEnabled={authEnabled}
-        onApplyBoardAction={onApplyBoardAction}
-      />
+      <div id="aico-codebuddy-panel" className="tk-assist-slot" hidden={!assistOpen}>
+        <CodeBuddyAssistPanel
+          selectedTicket={selected}
+          getAuthHeaders={getAuthHeaders}
+          authEnabled={authEnabled}
+          onApplyBoardAction={onApplyBoardAction}
+          onCollapse={toggleAssist}
+        />
+      </div>
     </div>
   );
 }

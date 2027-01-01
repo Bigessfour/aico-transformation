@@ -59,3 +59,43 @@
   padding: 40px;
   text-align: center;
 }
+/* ---- UX pass: session controls live in the top bar ---- */
+.auth-session {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid #e6e8ec;
+  font-size: 13px;
+  color: #5f6b7a;
+}
+
+.auth-session-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.auth-session-email {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-session-signout.e-btn {
+  min-height: 32px;
+}
+
+@media (max-width: 720px) {
+  .auth-session-email {
+    display: none;
+  }
+}

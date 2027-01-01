@@ -14,7 +14,6 @@ export function StaffAuthGate({ children }: { children: ReactNode }) {
     confirmSignUpCode,
     requestPasswordReset,
     confirmPasswordReset,
-    signOutStaff,
   } = useStaffAuth();
 
   if (!authEnabled) {
@@ -50,11 +49,23 @@ export function StaffAuthGate({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <header className="auth-bar">
-        <span>Signed in as {email}</span>
-        <ButtonComponent cssClass="e-small e-outline" content="Sign out" onClick={() => void signOutStaff()} />
-      </header>
       {children}
     </>
+  );
+}
+/** Signed-in identity + sign out, rendered inside the app top bar (one shell, not a second bar). */
+export function StaffSessionControls() {
+  const { authEnabled, email, signOutStaff } = useStaffAuth();
+  if (!authEnabled || !email) return null;
+  return (
+    <div className="auth-session">
+      <span className="auth-session-avatar" aria-hidden="true">
+        {email.slice(0, 1).toUpperCase()}
+      </span>
+      <span className="auth-session-email" title={email}>
+        {email}
+      </span>
+      <ButtonComponent cssClass="e-small e-outline auth-session-signout" content="Sign out" onClick={() => void signOutStaff()} />
+    </div>
   );
 }

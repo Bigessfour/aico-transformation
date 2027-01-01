@@ -17,13 +17,12 @@ export interface CodeBuddyAssistPanelProps {
   getAuthHeaders: () => Promise<Record<string, string>>;
   authEnabled: boolean;
   onApplyBoardAction: (action: BoardActionProposal) => void;
+  onCollapse?: () => void;
 }
 
 const SUGGESTIONS = [
-  "Summarize WIP limits and what is blocked on the board.",
   "Propose next steps for the selected ticket without changing GitHub.",
-  "Draft a triage checklist for new Code Platoon transformation work.",
-  "What risks should staff confirm before linking a card to GitHub Issues?",
+  "Summarize WIP limits and what is blocked on the board.",
 ];
 
 export default function CodeBuddyAssistPanel({
@@ -31,6 +30,7 @@ export default function CodeBuddyAssistPanel({
   getAuthHeaders,
   authEnabled,
   onApplyBoardAction,
+  onCollapse,
 }: CodeBuddyAssistPanelProps) {
   const assistRef = useRef<AIAssistViewComponent>(null);
 
@@ -130,8 +130,32 @@ export default function CodeBuddyAssistPanel({
   return (
     <aside className="cb-assist-panel" aria-label="CodeBuddy assist">
       <header className="cb-assist-head">
-        <h3>CodeBuddy</h3>
-        <p>Staff assistant · plans only until you approve board actions</p>
+        <div className="cb-assist-title">
+          <h3>
+            <span className="cb-assist-mark" aria-hidden="true">✦</span> CodeBuddy
+          </h3>
+          {onCollapse ? (
+            <button
+              type="button"
+              className="cb-assist-collapse"
+              aria-label="Collapse CodeBuddy panel"
+              title="Collapse CodeBuddy panel"
+              onClick={onCollapse}
+            >
+              ›
+            </button>
+          ) : null}
+        </div>
+        <p className="cb-assist-context">
+          {selectedTicket ? (
+            <>
+              Working on <strong>{selectedTicket.Id}</strong> · {selectedTicket.Title}
+            </>
+          ) : (
+            "Working on the whole board"
+          )}
+        </p>
+        <p className="cb-assist-note">Suggests plans only; board changes wait for your approval.</p>
       </header>
       <AIAssistViewComponent
         ref={assistRef}
