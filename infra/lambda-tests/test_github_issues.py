@@ -1,0 +1,152 @@
+import json
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[2]
+os.environ["ALLOWED_CORS_ORIGINS"] = "https://preview.example.com,http://localhost:5173"
+
+import importlib.util
+
+_spec = importlib.util.spec_from_file_location(
+    "github_issues_handler",
+    ROOT / "infra/lambda/github-issues/handler.py",
+)
+handler = importlib.util.module_from_spec(_spec)
+assert _spec.loader is not None
+_spec.loader.exec_module(handler)
+
+ORIGIN = "https://preview.example.com"
+
+
+def event(method, path, body=None, auth=True):
+    ev = {
+        "version": "2.0",
+        "rawPath": path,
+        "headers": {"origin": ORIGIN, "content-type": "application/json"},
+        "requestContext": {"http": {"method": method, "path": path}},
+        "isBase64Encoded": False,
+    }
+    if auth:
+        ev["requestContext"]["authorizer"] = {"jwt": {"claims": {"sub": "staff-1"}}}
+    if body is not None:
+        ev["body"] = json.dumps(body)
+    return ev
+
+
+ISSUE = {
+    "number": 9,
+    "title": "Connect Kanban",
+    "body": "Map issues to the board.",
+    "state": "open",
+    "labels": [{"name": "type:story"}, {"name": "status:review"}],
+    "assignees": [{"login": "Bigessfour"}],
+    "html_url": "https://github.com/codeplatoon-devops/aico-transformation/issues/9",
+}
+
+
+class GitHubIssuesTests(unittest.TestCase):
+    def setUp(self):
+        handler._cache.update({"expires": 0.0, "etag": None, "issues": None, "authenticated": False, "token": None})
+        handler._token_cache.update({"expires": 0.0, "token": None})
+
+    def test_mapping_uses_status_and_type_labels(self):
+        mapped = handler.map_issue(ISSUE)
+        self.assertEqual(mapped["status"], "Review")
+        self.assertEqual(mapped["type"], "Story")
+        self.assertEqual(mapped["assignee"], "Bigessfour")
+        self.assertEqual(mapped["number"], 9)
+        unlabeled = handler.map_issue({**ISSUE, "labels": [{"name": "type:task"}]})
+        self.assertEqual(unlabeled["status"], "Triage")
+        self.assertEqual(unlabeled["type"], "Task")
+
+    def test_unauthenticated_request_is_rejected_with_cors(self):
+        res = handler.handler(event("GET", "/issues", auth=False), None)
+        self.assertEqual(res["statusCode"], 401)
+        self.assertEqual(res["headers"]["Access-Control-Allow-Origin"], ORIGIN)
+        self.assertIn("error", json.loads(res["body"]))
+
+    def test_list_falls_back_to_public_reads_and_skips_pull_requests(self):
+        calls = []
+
+        def fake_github(method, path, token, body=None, etag=None):
+            calls.append((method, path, token, etag))
+            return 200, [ISSUE, {**ISSUE, "number": 99, "pull_request": {}}], {}
+
+        with mock.patch.object(handler, "_secret_token", return_value=None), mock.patch.object(handler, "_github", side_effect=fake_github):
+            res = handler.handler(event("GET", "/issues"), None)
+        payload = json.loads(res["body"])
+        self.assertEqual(res["statusCode"], 200)
+        self.assertEqual(res["headers"]["Access-Control-Allow-Origin"], ORIGIN)
+        self.assertEqual([row["number"] for row in payload["issues"]], [9])
+        self.assertFalse(payload["writesEnabled"])
+        self.assertIsNone(calls[0][2])
+
+    def test_list_uses_cache(self):
+        calls = []
+
+        def fake_github(method, path, token, body=None, etag=None):
+            calls.append(path)
+            return 200, [ISSUE], {"etag": 'W/"abc"'}
+
+        with mock.patch.object(handler, "_secret_token", return_value=None), mock.patch.object(handler, "_github", side_effect=fake_github):
+            handler.handler(event("GET", "/issues"), None)
+            handler.handler(event("GET", "/issues"), None)
+        self.assertEqual(len(calls), 1)
+
+    def test_writes_without_token_return_503_with_cors(self):
+        with mock.patch.object(handler, "_secret_token", return_value=None):
+            created = handler.handler(event("POST", "/issues", {"title": "New", "body": "Body", "type": "Bug"}), None)
+            patched = handler.handler(event("PATCH", "/issues/9", {"status": "Done"}), None)
+        for res in (created, patched):
+            self.assertEqual(res["statusCode"], 503)
+            self.assertEqual(res["headers"]["Access-Control-Allow-Origin"], ORIGIN)
+            self.assertIn("token", json.loads(res["body"])["error"])
+
+    def test_create_issue_applies_type_and_triage_labels(self):
+        posted = {}
+
+        def fake_github(method, path, token, body=None, etag=None):
+            if method == "GET" and "/labels/" in path:
+                return 200, {"name": "status:triage"}, {}
+            if method == "POST" and path.endswith("/issues"):
+                posted.update(body)
+                return 201, {**ISSUE, "number": 31, "title": body["title"], "labels": [{"name": n} for n in body["labels"]]}, {}
+            raise AssertionError((method, path))
+
+        with mock.patch.object(handler, "_secret_token", return_value="token"), mock.patch.object(handler, "_github", side_effect=fake_github):
+            res = handler.handler(event("POST", "/issues", {"title": "Draft checklist", "body": "Notes", "type": "Task"}), None)
+        self.assertEqual(res["statusCode"], 201)
+        self.assertEqual(posted["labels"], ["type:task", "status:triage"])
+        self.assertEqual(json.loads(res["body"])["issue"]["status"], "Triage")
+
+    def test_patch_replaces_status_label_and_keeps_other_labels(self):
+        patched = {}
+
+        def fake_github(method, path, token, body=None, etag=None):
+            if method == "GET" and path.endswith("/issues/9"):
+                return 200, ISSUE, {}
+            if method == "GET" and "/labels/" in path:
+                return 200, {"name": "status:done"}, {}
+            if method == "PATCH":
+                patched.update(body)
+                return 200, {**ISSUE, "labels": [{"name": n} for n in body["labels"]]}, {}
+            raise AssertionError((method, path))
+
+        with mock.patch.object(handler, "_secret_token", return_value="token"), mock.patch.object(handler, "_github", side_effect=fake_github):
+            res = handler.handler(event("PATCH", "/issues/9", {"status": "Done"}), None)
+        self.assertEqual(res["statusCode"], 200)
+        self.assertEqual(patched["labels"], ["type:story", "status:done"])
+        self.assertEqual(json.loads(res["body"])["issue"]["status"], "Done")
+
+    def test_invalid_status_is_400(self):
+        with mock.patch.object(handler, "_secret_token", return_value="token"):
+            res = handler.handler(event("PATCH", "/issues/9", {"status": "Later"}), None)
+        self.assertEqual(res["statusCode"], 400)
+        self.assertEqual(res["headers"]["Access-Control-Allow-Origin"], ORIGIN)
+
+
+if __name__ == "__main__":
+    unittest.main()

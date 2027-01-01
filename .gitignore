@@ -10,3 +10,5 @@ coverage/
 .vite/
 .amplify/
 infra/cdk/cdk.out/
+__pycache__/
+*.pyc

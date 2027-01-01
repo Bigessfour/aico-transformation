@@ -12,6 +12,7 @@ import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import * as cognito from "aws-cdk-lib/aws-cognito";
 import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import type { Construct } from "constructs";
 import { grantBedrockGrokConverse } from "./bedrock-grok-permissions.js";
 
@@ -144,7 +145,7 @@ export class AicoBackendStack extends cdk.Stack {
     const httpApi = new HttpApi(this, "CodebuddyHttpApi", {
       apiName: "aico-codebuddy",
       corsPreflight: {
-        allowMethods: [CorsHttpMethod.POST, CorsHttpMethod.OPTIONS],
+        allowMethods: [CorsHttpMethod.GET, CorsHttpMethod.POST, CorsHttpMethod.PATCH, CorsHttpMethod.OPTIONS],
         allowOrigins: corsOrigins,
         allowHeaders: ["Authorization", "Content-Type"],
       },
@@ -156,6 +157,45 @@ export class AicoBackendStack extends cdk.Stack {
       methods: [HttpMethod.POST],
       integration,
       authorizer,
+    });
+
+    const githubToken = new secretsmanager.Secret(this, "GitHubIssuesToken", {
+      secretName: "aico-transformation/github-token",
+      description: "GitHub token for portal issue reads and writes. Replace the placeholder; do not commit a token.",
+      secretStringValue: cdk.SecretValue.unsafePlainText("PLACEHOLDER"),
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    });
+
+    const issuesFn = new lambda.Function(this, "GitHubIssuesFn", {
+      handler: "handler.handler",
+      runtime: lambda.Runtime.PYTHON_3_12,
+      timeout: cdk.Duration.seconds(20),
+      memorySize: 256,
+      environment: {
+        ALLOWED_CORS_ORIGINS: corsOrigins.join(","),
+        GITHUB_REPOSITORY: "codeplatoon-devops/aico-transformation",
+        GITHUB_TOKEN_SECRET_ID: githubToken.secretName,
+      },
+      code: lambda.Code.fromAsset(join(repoRoot, "infra/lambda/github-issues")),
+    });
+    githubToken.grantRead(issuesFn);
+
+    const issuesIntegration = new HttpLambdaIntegration("GitHubIssuesIntegration", issuesFn);
+    for (const route of [
+      { path: "/issues", methods: [HttpMethod.GET, HttpMethod.POST] },
+      { path: "/issues/{number}", methods: [HttpMethod.PATCH] },
+    ]) {
+      httpApi.addRoutes({
+        path: route.path,
+        methods: route.methods,
+        integration: issuesIntegration,
+        authorizer,
+      });
+    }
+
+    new cdk.CfnOutput(this, "GitHubTokenSecretName", {
+      value: githubToken.secretName,
+      description: "Secrets Manager secret that holds the GitHub token for issue writes",
     });
 
     const apiBaseUrl = httpApi.url ?? "";
