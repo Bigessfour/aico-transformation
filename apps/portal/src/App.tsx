@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import TicketKanban from "./components/TicketKanban";
 import { StaffAuthProvider } from "./auth/StaffAuthContext";
-import { StaffAuthGate } from "./auth/StaffAuthGate";
+import { StaffAuthGate, StaffSessionControls } from "./auth/StaffAuthGate";
 import { createDefaultTicketsDataSource } from "./tickets/dataSource";
+import ThemeToggle from "./components/ThemeToggle";
 import "./App.css";
 
 export default function App() {
@@ -14,14 +15,15 @@ export default function App() {
       <StaffAuthGate>
       <header className="app-header">
         <Brand />
-        <nav aria-label="Primary">
-          <a href="#board" className="nav-active">
-            Tickets
-          </a>
-          <span className="nav-disabled" title="Features register here as leadership ships them">
-            Features (soon)
-          </span>
-        </nav>
+        <div className="app-header-end">
+          <nav aria-label="Primary">
+            <a href="#board" className="nav-active" aria-current="page">
+              Tickets
+            </a>
+          </nav>
+          <ThemeToggle />
+          <StaffSessionControls />
+        </div>
       </header>
       <main id="board" className="app-main">
         <TicketKanban dataSource={dataSource} />
@@ -41,8 +43,11 @@ export default function App() {
 function Brand() {
   return (
     <div className="brand">
-      <span className="brand-title">AICO Transformation Portal</span>
-      <span className="brand-sub">CodeBuddy + Kanban · MVP shell</span>
+      <span className="brand-mark" aria-hidden="true">✦</span>
+      <span className="brand-text">
+        <span className="brand-title">AICO Transformation Portal</span>
+        <span className="brand-sub">Ticket board + CodeBuddy</span>
+      </span>
     </div>
   );
 }

@@ -12,7 +12,8 @@ export function AuthPageShell({ title, subtitle, children, footer }: AuthPageShe
   return (
     <section className="bg-gray-50 dark:bg-gray-950">
       <div className="flex items-center justify-center md:min-h-screen">
-        <div className="w-full max-w-md rounded-lg px-4 py-14 md:px-6 md:py-20">
+        <div className="w-full max-w-md px-4 py-12 md:py-20">
+          <div className="rounded-2xl border border-gray-200 bg-white px-6 py-8 shadow-sm md:px-8 md:py-10 dark:border-gray-800 dark:bg-gray-900">
           <div className="flex justify-center mb-6">
             <img
               className="mr-2 h-8 w-8"
@@ -21,7 +22,7 @@ export function AuthPageShell({ title, subtitle, children, footer }: AuthPageShe
               height={32}
               alt=""
             />
-            <h2 className="text-center text-gray-900 dark:text-white text-xl font-semibold">
+            <h2 className="text-center text-gray-900 dark:text-white text-lg font-semibold">
               AICO Portal
             </h2>
           </div>
@@ -31,6 +32,10 @@ export function AuthPageShell({ title, subtitle, children, footer }: AuthPageShe
           <p className="text-md text-center text-gray-700 dark:text-gray-300">{subtitle}</p>
           <div className="mt-6">{children}</div>
           {footer ? <div className="mt-6">{footer}</div> : null}
+          </div>
+          <p className="mt-6 text-center text-xs text-gray-500 dark:text-gray-400">
+            AICO Transformation Portal · Ticket board + CodeBuddy
+          </p>
         </div>
       </div>
     </section>

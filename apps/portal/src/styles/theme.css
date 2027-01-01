@@ -1,0 +1,107 @@
+/* Theme tokens: light defaults and dark values under Syncfusion's e-dark-mode body class. */
+:root {
+  color-scheme: light;
+  --ux-bg: #f5f6f8;
+  --ux-surface: #ffffff;
+  --ux-surface-muted: #f8f9fb;
+  --ux-surface-subtle: #f3f4f6;
+  --ux-hover: #f1f3f6;
+  --ux-border: #e6e8ec;
+  --ux-border-strong: #d1d9e0;
+  --ux-border-dashed: #d6dae1;
+  --ux-border-muted: #a8b1bb;
+  --ux-text: #1f2328;
+  --ux-text-secondary: #424a53;
+  --ux-text-muted: #556170;
+  --ux-text-disabled: #8c959f;
+  --ux-accent: #2563eb;
+  --ux-link: #075fc5;
+  --ux-on-accent: #ffffff;
+  --ux-solid: #2563eb;
+  --ux-solid-hover: #1d4ed8;
+  --ux-inverse: #1f2328;
+  --ux-on-inverse: #ffffff;
+  --ux-brand: #4f46e5;
+  --ux-tint: #eef2ff;
+  --ux-tint-strong: #e0e7ff;
+  --ux-tint-text: #3730a3;
+  --ux-avatar: #dde3ea;
+  --ux-badge: #eef1f4;
+  --ux-divider: #eef0f3;
+  --ux-plan: #f6f4fb;
+  --ux-danger: #b42318;
+  --ux-danger-bg: #fbe9e7;
+  --ux-warning-bg: #fff8e6;
+  --ux-warning-border: #f2a900;
+  --ux-priority-high: #d13438;
+  --ux-priority-medium: #f2a900;
+  --ux-priority-low: #3a7bd5;
+  --ux-priority-high-text: #b42318;
+  --ux-priority-medium-text: #8a5700;
+  --ux-priority-low-text: #1d5fb4;
+  --ux-focus: #2563eb;
+  --ux-placeholder: #556170;
+  --ux-radius: 12px;
+  --ux-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --ux-shadow-card: 0 1px 2px rgb(16 24 40 / 0.04);
+  --ux-shadow-drawer: -8px 0 24px rgb(16 24 40 / 0.08);
+  --ux-shadow-dialog: 0 24px 48px rgb(16 24 40 / 0.16);
+}
+
+body.e-dark-mode {
+  color-scheme: dark;
+  --ux-bg: #0b1120;
+  --ux-surface: #111827;
+  --ux-surface-muted: #1a212f;
+  --ux-surface-subtle: #232937;
+  --ux-hover: #282f3c;
+  --ux-border: #374151;
+  --ux-border-strong: #4b5563;
+  --ux-border-dashed: #4b5563;
+  --ux-border-muted: #9ca3af;
+  --ux-text: #f3f4f6;
+  --ux-text-secondary: #d1d5db;
+  --ux-text-muted: #b0b8c4;
+  --ux-text-disabled: #9ca3af;
+  --ux-accent: #93c5fd;
+  --ux-link: #93c5fd;
+  --ux-on-accent: #ffffff;
+  --ux-solid: #2563eb;
+  --ux-solid-hover: #1d4ed8;
+  --ux-inverse: #f3f4f6;
+  --ux-on-inverse: #111827;
+  --ux-brand: #c7d2fe;
+  --ux-tint: #28265a;
+  --ux-tint-strong: #312e81;
+  --ux-tint-text: #e0e7ff;
+  --ux-avatar: #374151;
+  --ux-badge: #2f3542;
+  --ux-divider: #374151;
+  --ux-plan: #27233f;
+  --ux-danger: #fca5a5;
+  --ux-danger-bg: #4c1d24;
+  --ux-warning-bg: #3b2e12;
+  --ux-warning-border: #fbbf24;
+  --ux-priority-high: #f87171;
+  --ux-priority-medium: #fbbf24;
+  --ux-priority-low: #60a5fa;
+  --ux-priority-high-text: #fca5a5;
+  --ux-priority-medium-text: #fcd34d;
+  --ux-priority-low-text: #93c5fd;
+  --ux-focus: #93c5fd;
+  --ux-placeholder: #b0b8c4;
+  --ux-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.3);
+  --ux-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --ux-shadow-drawer: -8px 0 24px rgb(0 0 0 / 0.5);
+  --ux-shadow-dialog: 0 24px 48px rgb(0 0 0 / 0.6);
+
+  /* Improve contrast of a few Syncfusion dark-theme text and control colors. */
+  --color-sf-placeholder-text-color: #b0b8c4;
+  --color-sf-content-text-color-alt3: #b0b8c4;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ux-bg: #0b1120;
+  --ux-text: #f3f4f6;
+}

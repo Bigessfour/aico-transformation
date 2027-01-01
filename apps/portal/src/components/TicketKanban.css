@@ -10,15 +10,15 @@
   flex: 1 1 auto;
   min-width: 0;
   font-family: system-ui, sans-serif;
-  color: #1f2328;
+  color: var(--ux-text);
 }
 
 .tk-create-btn {
   border: none;
   border-radius: 8px;
   padding: 0.45rem 0.9rem;
-  background: #2563eb;
-  color: #fff;
+  background: var(--ux-solid);
+  color: var(--ux-on-accent);
   font-weight: 600;
   cursor: pointer;
 }
@@ -28,11 +28,11 @@
   inset: 10% auto auto 50%;
   transform: translateX(-50%);
   width: min(520px, 92vw);
-  background: #fff;
-  border: 1px solid #d1d9e0;
+  background: var(--ux-surface);
+  border: 1px solid var(--ux-border-strong);
   border-radius: 12px;
   padding: 1rem 1.25rem;
-  box-shadow: 0 16px 40px rgb(0 0 0 / 0.12);
+  box-shadow: var(--ux-shadow-dialog);
   z-index: 40;
 }
 
@@ -66,7 +66,7 @@
 
 .tk-inline-preview pre {
   white-space: pre-wrap;
-  background: #f3f4f6;
+  background: var(--ux-surface-subtle);
   padding: 0.5rem;
   border-radius: 8px;
   max-height: 12rem;
@@ -91,12 +91,12 @@
 .tk-head h2 {
   margin: 0;
   font-size: 1.35rem;
-  color: #1f2328;
+  color: var(--ux-text);
 }
 
 .tk-head p {
   margin: 4px 0 0;
-  color: #59636e;
+  color: var(--ux-text-muted);
   font-size: 0.85rem;
 }
 
@@ -104,8 +104,8 @@
   margin: 0 0 16px;
   padding: 20px 22px;
   border-radius: 12px;
-  border: 1px dashed #d1d9e0;
-  background: #f6f8fa;
+  border: 1px dashed var(--ux-border-strong);
+  background: var(--ux-surface-muted);
   max-width: 42rem;
 }
 
@@ -117,7 +117,7 @@
 .tk-empty p {
   margin: 0 0 12px;
   font-size: 0.9rem;
-  color: #59636e;
+  color: var(--ux-text-muted);
   line-height: 1.45;
 }
 
@@ -126,7 +126,7 @@
 }
 
 .tk-empty a {
-  color: #2563eb;
+  color: var(--ux-accent);
 }
 
 .tk-empty-cta {
@@ -145,7 +145,7 @@
 .tk-toolbar input,
 .tk-toolbar select {
   padding: 7px 9px;
-  border: 1px solid #d1d9e0;
+  border: 1px solid var(--ux-border-strong);
   border-radius: 8px;
   font: inherit;
   font-size: 0.85rem;
@@ -157,13 +157,13 @@
 
 .tk-status {
   font-size: 0.75rem;
-  color: #59636e;
+  color: var(--ux-text-muted);
   margin-bottom: 10px;
 }
 
 .tk-card {
   display: flex;
-  background: #fff;
+  background: var(--ux-surface);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -193,12 +193,12 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  color: #424a53;
+  color: var(--ux-text-secondary);
 }
 
 .tk-card-id {
   font-weight: 600;
-  color: #59636e;
+  color: var(--ux-text-muted);
 }
 
 .tk-priority {
@@ -226,23 +226,23 @@
   border-radius: 999px;
   align-items: center;
   justify-content: center;
-  background: #dde3ea;
+  background: var(--ux-avatar);
   font-size: 0.65rem;
   font-weight: 600;
 }
 
 .tk-avatar-empty {
   background: transparent;
-  border: 1px dashed #a8b1bb;
+  border: 1px dashed var(--ux-border-muted);
 }
 
 .tk-due {
   font-size: 0.7rem;
-  color: #59636e;
+  color: var(--ux-text-muted);
 }
 
 .tk-due-overdue {
-  color: #b42318;
+  color: var(--ux-danger);
   font-weight: 600;
 }
 
@@ -256,12 +256,12 @@
   font-size: 0.75rem;
   padding: 0 7px;
   border-radius: 999px;
-  background: #eef1f4;
+  background: var(--ux-badge);
 }
 
 .tk-col-count.tk-over {
-  background: #fbe9e7;
-  color: #b42318;
+  background: var(--ux-danger-bg);
+  color: var(--ux-danger);
 }
 
 .tk-side {
@@ -270,9 +270,9 @@
   right: 0;
   bottom: 0;
   width: min(380px, 100%);
-  background: #fff;
-  border-left: 1px solid #d1d9e0;
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.08);
+  background: var(--ux-surface);
+  border-left: 1px solid var(--ux-border-strong);
+  box-shadow: var(--ux-shadow-drawer);
   padding: 18px;
   overflow-y: auto;
   z-index: 40;
@@ -300,7 +300,7 @@
 }
 
 .tk-side dt {
-  color: #59636e;
+  color: var(--ux-text-muted);
 }
 
 .tk-side dd {
@@ -318,9 +318,9 @@
   align-self: flex-start;
   padding: 8px 12px;
   border-radius: 8px;
-  border: 1px solid #1f2328;
-  background: #1f2328;
-  color: #fff;
+  border: 1px solid var(--ux-inverse);
+  background: var(--ux-inverse);
+  color: var(--ux-on-inverse);
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;
@@ -334,21 +334,346 @@
 .tk-buddy-hint {
   margin: 0;
   font-size: 0.75rem;
-  color: #59636e;
+  color: var(--ux-text-muted);
 }
 
 .tk-buddy-error {
   margin: 0;
   font-size: 0.8rem;
-  color: #b42318;
+  color: var(--ux-danger);
 }
 
 .tk-buddy-plan {
   margin: 0;
   padding: 10px;
   border-radius: 8px;
-  background: #f6f4fb;
+  background: var(--ux-plan);
   font-size: 0.8rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+/* ---- UX pass: board, toolbar, empty state, editor (8px grid) ---- */
+.tk-layout {
+  gap: 16px;
+  min-height: calc(100vh - 160px);
+}
+
+.tk-board {
+  background: var(--ux-surface);
+  border: 1px solid var(--ux-border);
+  border-radius: var(--ux-radius);
+  box-shadow: var(--ux-shadow);
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.tk-head {
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.tk-head h2 {
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+
+.tk-head p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.tk-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tk-btn-lg.e-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.tk-toolbar {
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  margin-bottom: 16px;
+  background: var(--ux-surface-muted);
+  border-radius: 8px;
+}
+
+.tk-toolbar input,
+.tk-toolbar select {
+  min-height: 40px;
+  padding: 0 12px;
+  border-color: var(--ux-border);
+  background: var(--ux-surface);
+  box-sizing: border-box;
+}
+
+.tk-filter-count {
+  font-size: 12px;
+  color: var(--ux-text-muted);
+  padding: 0 8px;
+}
+
+.tk-status {
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ux-tint);
+  color: var(--ux-tint-text);
+  font-size: 13px;
+}
+
+/* Empty state */
+.tk-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: none;
+  margin: 0 0 16px;
+  padding: 32px 24px;
+  border: 1px dashed var(--ux-border-dashed);
+  border-radius: 12px;
+  background: var(--ux-surface-muted);
+}
+
+.tk-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--ux-tint);
+  color: var(--ux-brand);
+  font-size: 24px;
+}
+
+.tk-empty h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+.tk-empty p {
+  max-width: 480px;
+  margin-bottom: 16px;
+}
+
+.tk-empty-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.tk-empty-link {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Cards: key fields only, softer surface */
+.tk-card {
+  border-radius: 8px;
+}
+
+.tk-card-body {
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+.tk-card-title {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Kanban columns: lighter chrome */
+#aico-tickets.e-kanban .e-kanban-table.e-content-table .e-content-row:not(.e-swimlane-row) td,
+#aico-tickets.e-kanban .e-kanban-header .e-header-cells {
+  background-color: var(--ux-surface-muted);
+}
+
+#aico-tickets.e-kanban .e-kanban-table {
+  border-color: transparent;
+}
+
+#aico-tickets.e-kanban .e-card {
+  border: 1px solid var(--ux-border);
+  border-radius: 8px;
+  box-shadow: var(--ux-shadow-card);
+}
+
+/* Detail side panel */
+.tk-side {
+  padding: 24px;
+  border-left: 1px solid var(--ux-border);
+  box-shadow: var(--ux-shadow-drawer);
+}
+
+.tk-side-head button {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.tk-side dl {
+  gap: 8px 16px;
+  margin-top: 16px;
+}
+
+.tk-buddy-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-color: var(--ux-border-dashed);
+  background: var(--ux-surface);
+  color: var(--ux-text);
+}
+
+/* Editor modal */
+.tk-modal {
+  inset: 8% auto auto 50%;
+  width: min(560px, 92vw);
+  padding: 24px;
+  border: 1px solid var(--ux-border);
+  border-radius: 16px;
+  box-shadow: var(--ux-shadow-dialog);
+  box-sizing: border-box;
+}
+
+.tk-modal h3 {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+
+.tk-modal label {
+  margin: 0 0 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ux-text-secondary);
+}
+
+.tk-modal input,
+.tk-note-editor textarea {
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--ux-border-dashed);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.tk-note-editor label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ux-text-secondary);
+}
+
+.tk-modal-actions {
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ux-divider);
+}
+
+.tk-modal-actions .e-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+}
+
+.tk-inline-accept,
+.tk-inline-discard {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ux-border-dashed);
+  background: var(--ux-surface);
+  cursor: pointer;
+}
+
+/* CodeBuddy slot + collapsed state */
+.tk-assist-slot {
+  flex: 0 0 min(400px, 34vw);
+  min-width: 320px;
+  display: flex;
+}
+
+.tk-assist-slot[hidden] {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .tk-layout {
+    flex-direction: column;
+  }
+
+  .tk-assist-slot {
+    flex-basis: auto;
+    min-width: 0;
+  }
+}
+
+/* ---- UX pass fixes: card meta on one line; details as a focused dialog ---- */
+.tk-card-top {
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.tk-type,
+.tk-card-id,
+.tk-priority {
+  white-space: nowrap;
+}
+
+.tk-card-foot {
+  gap: 8px;
+}
+
+.tk-due {
+  text-align: right;
+}
+
+.tk-side {
+  position: fixed;
+  top: 12%;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, 92vw);
+  max-height: 76vh;
+  border: 1px solid var(--ux-border);
+  border-radius: 16px;
+  box-shadow: var(--ux-shadow-dialog);
+  padding: 24px;
+}
+
+.tk-side h3 {
+  margin: 12px 0 0;
+  font-size: 18px;
+  line-height: 26px;
+}
+
+/* The custom column header already shows the count and WIP limit. */
+#aico-tickets .e-limits {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }

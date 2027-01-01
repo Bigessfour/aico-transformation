@@ -1,0 +1,106 @@
+/* Native form controls, links, and editor surfaces that otherwise inherit light browser styles. */
+.tk-head a,
+.tk-modal a,
+.tk-side a,
+.cb-assist-head a {
+  color: var(--ux-accent);
+}
+
+.tk-modal,
+.tk-side,
+.tk-board,
+.tk-card {
+  color: var(--ux-text);
+}
+
+.tk-toolbar input,
+.tk-toolbar select,
+.tk-modal input,
+.tk-note-editor textarea,
+.auth-form input:not([type="checkbox"]):not([type="radio"]),
+.tk-inline-accept,
+.tk-inline-discard,
+.tk-side-head button,
+.tk-side select {
+  background-color: var(--ux-surface);
+  color: var(--ux-text);
+}
+
+.tk-toolbar input::placeholder,
+.tk-modal input::placeholder,
+.tk-note-editor textarea::placeholder,
+::placeholder {
+  color: var(--ux-placeholder);
+  opacity: 1;
+}
+
+#aico-tickets.e-kanban .e-card {
+  background-color: var(--ux-surface);
+  color: var(--ux-text);
+}
+
+#aico-tickets.e-kanban .e-kanban-header .e-header-cells,
+#aico-tickets.e-kanban .e-kanban-header {
+  color: var(--ux-text);
+}
+
+.auth-disabled-banner {
+  color: var(--ux-text);
+}
+
+:focus-visible {
+  outline-color: var(--ux-focus);
+}
+
+.tk-toolbar input:focus-visible,
+.tk-toolbar select:focus-visible,
+.tk-modal input:focus-visible,
+.tk-note-editor textarea:focus-visible,
+.theme-toggle .e-switch-wrapper.e-focus,
+.tk-side-head button:focus-visible,
+.cb-assist-collapse:focus-visible {
+  outline: 2px solid var(--ux-focus);
+  outline-offset: 2px;
+}
+
+/* Sign-in fields: keep Syncfusion text boxes consistent with the surrounding card. */
+body .e-input-group input.e-input,
+body .e-input-group input.e-input:focus {
+  color: var(--ux-text);
+}
+
+body .e-input-group .e-input::placeholder {
+  color: var(--ux-placeholder);
+}
+
+body.e-dark-mode .e-input-group {
+  background-color: var(--ux-surface-muted);
+  color: var(--ux-text);
+}
+
+/* Solid primary buttons: white text on a sufficiently dark fill in both themes. */
+body .e-btn.e-primary:not(.e-outline):not(.e-flat):not(.e-disabled) {
+  background: var(--ux-solid);
+  border-color: var(--ux-solid);
+  color: var(--ux-on-accent);
+}
+
+body .e-btn.e-primary:not(.e-outline):not(.e-flat):not(.e-disabled):hover,
+body .e-btn.e-primary:not(.e-outline):not(.e-flat):not(.e-disabled):active {
+  background: var(--ux-solid-hover);
+  border-color: var(--ux-solid-hover);
+  color: var(--ux-on-accent);
+}
+
+body.e-dark-mode #aico-codebuddy-assist {
+  background: var(--ux-surface);
+  color: var(--ux-text);
+}
+
+@media (max-width: 720px) {
+  .app-header-end {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
