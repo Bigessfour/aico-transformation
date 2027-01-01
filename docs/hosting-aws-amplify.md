@@ -4,6 +4,7 @@
 
 The portal is a **Gen3 Amplify** static app (`amplify.jsonc`) connected to GitHub **`codeplatoon-devops/aico-transformation`**. Staff Cognito and the CodeBuddy API are a **separate CDK stack** in `infra/cdk/`. All hosting is AWS; GitHub Pages is not used.
 
+**Production:** https://aico-transformation-36y9s9.amplify.app  
 **Live preview:** https://preview-5cg6--aico-transformation-36y9s9.amplify.app
 
 See [ADR 0006](./adr/0006-gen3-amplify-hosting-cdk-backend.md) and [ADR 0007](./adr/0007-codebuddy-bedrock-grok.md).
@@ -74,7 +75,7 @@ Default `cdk.json` context includes localhost and the current preview URL. To ad
 
 ```bash
 npx cdk deploy --profile codeplatoon \
-  -c corsOrigins="http://localhost:5173,http://localhost:4173,https://preview-5cg6--aico-transformation-36y9s9.amplify.app,https://main--aico-transformation-36y9s9.amplify.app"
+  -c corsOrigins="http://localhost:5173,http://localhost:4173,https://preview-5cg6--aico-transformation-36y9s9.amplify.app,https://aico-transformation-36y9s9.amplify.app"
 ```
 
 ## Create a staff Cognito user
