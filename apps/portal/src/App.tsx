@@ -3,6 +3,7 @@ import TicketKanban from "./components/TicketKanban";
 import { StaffAuthProvider } from "./auth/StaffAuthContext";
 import { StaffAuthGate, StaffSessionControls } from "./auth/StaffAuthGate";
 import { createDefaultTicketsDataSource } from "./tickets/dataSource";
+import ThemeToggle from "./components/ThemeToggle";
 import "./App.css";
 
 export default function App() {
@@ -20,6 +21,7 @@ export default function App() {
               Tickets
             </a>
           </nav>
+          <ThemeToggle />
           <StaffSessionControls />
         </div>
       </header>

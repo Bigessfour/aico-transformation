@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Follow the selected app theme rather than only the OS preference. */
+@custom-variant dark (&:where(.e-dark-mode, .e-dark-mode *));
+
 /* Paths are relative to this file (`apps/portal/src/styles/`). */
 @source "../**/*.{ts,tsx}";
 @source "../../../../features/staff-auth/src/**/*.{ts,tsx}";

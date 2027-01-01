@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StaffAuthFlow } from "@aico/feature-staff-auth";
 import { useStaffAuth } from "./StaffAuthContext";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
+import ThemeToggle from "../components/ThemeToggle";
 import "./StaffAuthGate.css";
 
 export function StaffAuthGate({ children }: { children: ReactNode }) {
@@ -35,15 +36,20 @@ export function StaffAuthGate({ children }: { children: ReactNode }) {
 
   if (!email) {
     return (
-      <StaffAuthFlow
-        actions={{
-          signInStaff,
-          confirmNewPassword,
-          confirmSignUpCode,
-          requestPasswordReset,
-          confirmPasswordReset,
-        }}
-      />
+      <>
+        <div className="auth-theme-toggle">
+          <ThemeToggle />
+        </div>
+        <StaffAuthFlow
+          actions={{
+            signInStaff,
+            confirmNewPassword,
+            confirmSignUpCode,
+            requestPasswordReset,
+            confirmPasswordReset,
+          }}
+        />
+      </>
     );
   }
 

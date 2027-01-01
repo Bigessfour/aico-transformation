@@ -2,7 +2,7 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f6f8fa;
+  background: var(--ux-surface-muted);
 }
 
 .app-header {
@@ -11,8 +11,8 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 24px;
-  background: #fff;
-  border-bottom: 1px solid #d1d9e0;
+  background: var(--ux-surface);
+  border-bottom: 1px solid var(--ux-border-strong);
   flex-wrap: wrap;
 }
 
@@ -24,7 +24,7 @@
 
 .brand-sub {
   font-size: 0.75rem;
-  color: #59636e;
+  color: var(--ux-text-muted);
 }
 
 .app-header nav {
@@ -34,7 +34,7 @@
 }
 
 .app-header a {
-  color: #0969da;
+  color: var(--ux-link);
   text-decoration: none;
 }
 
@@ -43,7 +43,7 @@
 }
 
 .nav-disabled {
-  color: #8c959f;
+  color: var(--ux-text-disabled);
 }
 
 .app-main {
@@ -58,26 +58,15 @@
 .app-footer {
   padding: 12px 24px;
   font-size: 0.75rem;
-  color: #59636e;
-  border-top: 1px solid #d1d9e0;
-  background: #fff;
+  color: var(--ux-text-muted);
+  border-top: 1px solid var(--ux-border-strong);
+  background: var(--ux-surface);
 }
 
 .app-footer a {
-  color: #0969da;
+  color: var(--ux-link);
 }
 /* ---- UX pass: app shell (8px grid) ---- */
-:root {
-  --ux-bg: #f5f6f8;
-  --ux-surface: #ffffff;
-  --ux-surface-muted: #f8f9fb;
-  --ux-border: #e6e8ec;
-  --ux-text: #1f2328;
-  --ux-text-muted: #5f6b7a;
-  --ux-accent: #2563eb;
-  --ux-radius: 12px;
-  --ux-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
-}
 
 .app-shell {
   background: var(--ux-bg);
@@ -106,8 +95,8 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: var(--ux-tint);
+  color: var(--ux-brand);
   font-size: 16px;
 }
 
@@ -140,8 +129,8 @@
 }
 
 .app-header .nav-active {
-  background: #eef2ff;
-  color: #3730a3;
+  background: var(--ux-tint);
+  color: var(--ux-tint-text);
 }
 
 .app-main {

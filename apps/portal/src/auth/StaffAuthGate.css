@@ -11,8 +11,8 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: #fff;
-  border: 1px solid #d1d9e0;
+  background: var(--ux-surface);
+  border: 1px solid var(--ux-border-strong);
   border-radius: 12px;
   padding: 24px;
 }
@@ -27,11 +27,11 @@
 .auth-form input {
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid #d1d9e0;
+  border: 1px solid var(--ux-border-strong);
 }
 
 .auth-error {
-  color: #b42318;
+  color: var(--ux-danger);
   font-size: 0.85rem;
 }
 
@@ -41,8 +41,8 @@
   align-items: center;
   gap: 12px;
   padding: 8px 24px;
-  background: #fff;
-  border-bottom: 1px solid #d1d9e0;
+  background: var(--ux-surface);
+  border-bottom: 1px solid var(--ux-border-strong);
   font-size: 0.85rem;
 }
 
@@ -50,8 +50,8 @@
   margin: 0 24px 12px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #fff8e6;
-  border: 1px solid #f2a900;
+  background: var(--ux-warning-bg);
+  border: 1px solid var(--ux-warning-border);
   font-size: 0.85rem;
 }
 
@@ -65,9 +65,9 @@
   align-items: center;
   gap: 8px;
   padding-left: 16px;
-  border-left: 1px solid #e6e8ec;
+  border-left: 1px solid var(--ux-border);
   font-size: 13px;
-  color: #5f6b7a;
+  color: var(--ux-text-muted);
 }
 
 .auth-session-avatar {
@@ -77,8 +77,8 @@
   width: 32px;
   height: 32px;
   border-radius: 999px;
-  background: #e0e7ff;
-  color: #3730a3;
+  background: var(--ux-tint-strong);
+  color: var(--ux-tint-text);
   font-weight: 600;
   font-size: 13px;
 }

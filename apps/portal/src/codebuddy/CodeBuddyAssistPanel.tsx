@@ -1,16 +1,17 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AIAssistViewComponent } from "@syncfusion/ej2-react-interactive-chat";
 import type { PromptRequestEventArgs } from "@syncfusion/ej2-interactive-chat";
+import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import {
   boardActionServerName,
   boardActionToolName,
+  CodeBuddyApiError,
+  codeBuddyErrorMessage,
   type BoardActionProposal,
 } from "@aico/codebuddy";
 import { createPortalCodeBuddyClient } from "./client";
-import { streamTextToWriter } from "./streamPlan";
 import type { Ticket } from "../tickets/types";
 import "./CodeBuddyAssistPanel.css";
-import "@syncfusion/ej2-tailwind3-theme/styles/ai-assistview/index.css";
 
 export interface CodeBuddyAssistPanelProps {
   selectedTicket: Ticket | null;
@@ -21,9 +22,41 @@ export interface CodeBuddyAssistPanelProps {
 }
 
 const SUGGESTIONS = [
-  "Propose next steps for the selected ticket without changing GitHub.",
-  "Summarize WIP limits and what is blocked on the board.",
+  { label: "Propose next steps", prompt: "Propose next steps for the selected ticket without changing GitHub." },
+  { label: "Summarize WIP and blockers", prompt: "Summarize WIP limits and what is blocked on the board." },
 ];
+
+const FOLLOW_UPS = [
+  "Turn that into a short checklist.",
+  "What risks should I check before making changes?",
+];
+
+const BANNER =
+  '<div class="cb-banner"><div class="cb-banner-mark" aria-hidden="true">✦</div>' +
+  "<h4>How can CodeBuddy help?</h4>" +
+  "<p>Ask for next steps, a board summary, or a draft ticket. Select a ticket first to give CodeBuddy its context.</p></div>";
+
+const TYPING =
+  '<div class="cb-typing" role="status" aria-label="CodeBuddy is typing">' +
+  '<span></span><span></span><span></span><em>CodeBuddy is thinking…</em></div>';
+
+const RESPONSE_TOOLBAR = {
+  items: [
+    { iconCss: "e-icons e-assist-copy", tooltip: "Copy response" },
+    { iconCss: "e-icons e-assist-like", tooltip: "Helpful" },
+    { iconCss: "e-icons e-assist-dislike", tooltip: "Not helpful" },
+    { iconCss: "e-icons e-assist-regenerate", tooltip: "Regenerate response" },
+  ],
+};
+
+const PROMPT_TOOLBAR = {
+  items: [
+    { iconCss: "e-icons e-assist-edit", tooltip: "Edit prompt" },
+    { iconCss: "e-icons e-assist-copy", tooltip: "Copy prompt" },
+  ],
+};
+
+let approvalSequence = 0;
 
 export default function CodeBuddyAssistPanel({
   selectedTicket,
@@ -33,38 +66,101 @@ export default function CodeBuddyAssistPanel({
   onCollapse,
 }: CodeBuddyAssistPanelProps) {
   const assistRef = useRef<AIAssistViewComponent>(null);
+  const activeRef = useRef<AbortController | null>(null);
+  const [busy, setBusy] = useState<"idle" | "requesting" | "approving">("idle");
+  const [failure, setFailure] = useState<{ message: string; prompt: string; retryable: boolean } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      activeRef.current?.abort();
+      activeRef.current = null;
+    };
+  }, []);
+
+  // Disable the control's send button while a request is running or awaiting approval.
+  useEffect(() => {
+    const root = document.getElementById("aico-codebuddy-assist");
+    if (!root) return;
+    const sync = () => {
+      root.querySelectorAll<HTMLButtonElement>('button.e-assist-composer-send[type="submit"]').forEach((button) => {
+        if (button.dataset.state !== "send") return;
+        if (busy !== "idle") {
+          if (!button.disabled) button.disabled = true;
+          button.setAttribute("aria-disabled", "true");
+        } else if (button.getAttribute("aria-disabled") === "true") {
+          button.removeAttribute("aria-disabled");
+          const input = root.querySelector<HTMLElement>(".e-assist-composer textarea, .e-assist-composer [contenteditable='true']");
+          const value = input ? (input instanceof HTMLTextAreaElement ? input.value : input.textContent ?? "") : "";
+          button.disabled = !value.trim();
+        }
+      });
+    };
+    sync();
+    if (busy === "idle") return;
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { subtree: true, attributes: true, attributeFilter: ["disabled", "data-state"], childList: true });
+    return () => observer.disconnect();
+  }, [busy]);
 
   const contextPrefix = useMemo(() => {
     if (!selectedTicket) {
       return "No ticket selected. Answer about the overall Kanban board.";
     }
-    return `Selected ticket ${selectedTicket.Id}: ${selectedTicket.Title} (${selectedTicket.Status}, ${selectedTicket.Priority}).`;
+    return "Selected ticket " + selectedTicket.Id + ": " + selectedTicket.Title + " (" + selectedTicket.Status + ", " + selectedTicket.Priority + ").";
   }, [selectedTicket]);
 
   const onPromptRequest = useCallback(
     async (args: PromptRequestEventArgs) => {
       if (args.cancel) return;
       const writer = args.responseWriter;
-      const api = createPortalCodeBuddyClient(getAuthHeaders);
-      if (!api) {
-        writer?.addPromptResponse(
-          "CodeBuddy API URL is not configured. Set VITE_CODEBUDDY_API_URL after the CDK backend is deployed.",
-          true,
-        );
+      if (activeRef.current) {
+        args.cancel = true;
         return;
       }
-      if (authEnabled) {
-        try {
-          await getAuthHeaders();
-        } catch {
-          writer?.addPromptResponse("Sign in with staff credentials to use CodeBuddy.", true);
-          return;
-        }
+      const userPrompt = args.prompt?.trim() ?? "";
+      if (!userPrompt) {
+        writer?.failResponse("Enter a question or choose a suggestion.");
+        return;
       }
 
-      const userPrompt = args.prompt?.trim() ?? "";
-      const body = `${contextPrefix}\n\nStaff message:\n${userPrompt}`;
+      const controller = new AbortController();
+      const api = createPortalCodeBuddyClient(getAuthHeaders, controller.signal);
+      setFailure(null);
+      if (!api) {
+        const message = "CodeBuddy is not connected in this build. Contact the portal administrator.";
+        writer?.failResponse(message);
+        setFailure({ message, prompt: userPrompt, retryable: false });
+        return;
+      }
+
+      activeRef.current = controller;
+      setBusy("requesting");
+      let stage: "request" | "response" = "request";
       try {
+        if (authEnabled) {
+          try {
+            await getAuthHeaders();
+          } catch {
+            throw new CodeBuddyApiError("unauthorized", "Sign in with staff credentials to use CodeBuddy.", 401);
+          }
+        }
+        if (controller.signal.aborted) return;
+
+        const quote = args.quote?.trim();
+        const body = [contextPrefix, quote ? "Quoted text:\n" + quote : "", "Staff message:\n" + userPrompt]
+          .filter(Boolean)
+          .join("\n\n");
+
+        // Syncfusion includes the current prompt in args.messages; the backend appends it separately.
+        const history = (args.messages ?? []).map((m) => ({
+          role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
+          content: m.content ?? "",
+        }));
+        const last = history[history.length - 1];
+        if (last && last.role === "user" && (last.content.trim() === userPrompt || last.content.includes(userPrompt))) {
+          history.pop();
+        }
+
         const res = await api.advise({
           title: selectedTicket?.Title ?? "Portal Kanban",
           body,
@@ -75,38 +171,42 @@ export default function CodeBuddyAssistPanel({
           status: selectedTicket?.Status,
           priority: selectedTicket?.Priority,
           intent: "chat",
-          messages: args.messages?.map((m) => ({
-            role: m.role === "assistant" ? "assistant" : "user",
-            content: m.content,
-          })),
+          messages: history,
           stream: true,
         });
+        if (controller.signal.aborted) return;
 
-        if (writer && res.plan) {
-          await streamTextToWriter(res.plan, (delta) => writer.appendResponseText(delta));
-          writer.addPromptResponse(res.plan, true);
+        const actions = Array.isArray(res.actions) ? res.actions : [];
+        if (!res.plan.trim() && actions.length === 0) {
+          throw new CodeBuddyApiError("server", "CodeBuddy returned an empty answer. Please try again.");
         }
+        if (!writer) {
+          throw new CodeBuddyApiError("server", "The chat could not display the answer. Please try again.");
+        }
+        stage = "response";
+        // API Gateway returns the complete answer. Syncfusion reveals it once using its built-in streaming.
+        const details = { suggestions: FOLLOW_UPS };
 
-        const actions = res.actions ?? [];
-        if (writer && actions.length) {
+        if (actions.length === 0) {
+          writer.addPromptResponse(res.plan, true, details);
+        } else {
+          // Tool calls are ignored after a response ends, so request approval before completing it.
+          setBusy("approving");
+          writer.addPromptResponse(res.plan || "CodeBuddy proposed the following board changes.", false);
           for (const action of actions) {
+            if (controller.signal.aborted) return;
             const server = boardActionServerName(action.type);
             const tool = boardActionToolName(action.type);
-            const toolCallId = await writer.addToolCall(
-              {
-                server,
-                tool,
-                args: { ...action.payload, summary: action.summary },
-                untrusted: true,
-              },
-              true,
-            );
+            // requestToolApproval creates the tool card and asks for a single decision.
+            approvalSequence += 1;
+            const toolCallId = "cb-action-" + Date.now() + "-" + approvalSequence;
             const decision = await writer.requestToolApproval({
               toolCallId,
               server,
               tool,
-              args: action.payload,
+              args: { ...action.payload, summary: action.summary },
             });
+            if (controller.signal.aborted) return;
             const approved =
               decision.decision === "allow_once" || decision.decision === "always_allow";
             if (approved) {
@@ -116,35 +216,86 @@ export default function CodeBuddyAssistPanel({
               writer.updateToolCall(toolCallId, { status: "error", error: decision.reason || "Rejected by staff." });
             }
           }
+          if (!controller.signal.aborted) writer.completeResponse(details);
         }
       } catch (err) {
-        writer?.addPromptResponse(
-          err instanceof Error ? err.message : "CodeBuddy request failed.",
-          true,
-        );
+        if (controller.signal.aborted) return;
+        const message =
+          stage === "response"
+            ? "CodeBuddy answered, but the proposed board changes could not be completed. Review the board before trying again."
+            : codeBuddyErrorMessage(err);
+        writer?.failResponse(message);
+        // Retrying a request that already began showing board actions could apply an action twice.
+        setFailure({
+          message,
+          prompt: userPrompt,
+          retryable: stage === "request" && !(err instanceof CodeBuddyApiError && err.kind === "validation"),
+        });
+      } finally {
+        if (activeRef.current === controller) {
+          activeRef.current = null;
+          setBusy("idle");
+        }
       }
     },
     [authEnabled, contextPrefix, getAuthHeaders, onApplyBoardAction, selectedTicket],
   );
 
+  const stopActive = useCallback(() => {
+    activeRef.current?.abort();
+    activeRef.current = null;
+    setBusy("idle");
+  }, []);
+
+  const stop = useCallback(() => {
+    if (!activeRef.current) return;
+    stopActive();
+    assistRef.current?.stopResponse();
+  }, [stopActive]);
+
+  const clearConversation = useCallback(() => {
+    stop();
+    assistRef.current?.deleteAllConversations();
+    setFailure(null);
+    assistRef.current?.focusPromptInput();
+  }, [stop]);
+
+  const retry = () => {
+    if (!failure || activeRef.current) return;
+    const prompt = failure.prompt;
+    setFailure(null);
+    assistRef.current?.executePrompt(prompt);
+  };
+
   return (
-    <aside className="cb-assist-panel" aria-label="CodeBuddy assist">
+    <aside className="cb-assist-panel" aria-label="CodeBuddy assist" aria-busy={busy !== "idle"}>
       <header className="cb-assist-head">
         <div className="cb-assist-title">
           <h3>
             <span className="cb-assist-mark" aria-hidden="true">✦</span> CodeBuddy
           </h3>
-          {onCollapse ? (
-            <button
-              type="button"
-              className="cb-assist-collapse"
-              aria-label="Collapse CodeBuddy panel"
-              title="Collapse CodeBuddy panel"
-              onClick={onCollapse}
-            >
-              ›
-            </button>
-          ) : null}
+          <div className="cb-assist-actions">
+            <ButtonComponent
+              cssClass="e-flat e-small cb-assist-clear"
+              content="Clear"
+              aria-label="Clear conversation"
+              title="Clear conversation"
+              onClick={clearConversation}
+            />
+            {onCollapse ? (
+              <button
+                type="button"
+                className="cb-assist-collapse"
+                aria-label="Collapse CodeBuddy panel"
+                aria-controls="aico-codebuddy-panel"
+                aria-expanded="true"
+                title="Collapse CodeBuddy panel"
+                onClick={onCollapse}
+              >
+                ›
+              </button>
+            ) : null}
+          </div>
         </div>
         <p className="cb-assist-context">
           {selectedTicket ? (
@@ -160,11 +311,60 @@ export default function CodeBuddyAssistPanel({
       <AIAssistViewComponent
         ref={assistRef}
         id="aico-codebuddy-assist"
-        height="calc(100vh - 12rem)"
+        cssClass="cb-assist-view"
+        width="100%"
+        height="100%"
+        assistantName="CodeBuddy"
         promptRequest={onPromptRequest}
+        stopRespondingClick={stopActive}
         promptSuggestions={SUGGESTIONS}
-        promptPlaceholder="Ask about triage, WIP, or the selected ticket…"
+        promptSuggestionsHeader="Try asking"
+        bannerTemplate={BANNER}
+        responseAnimationTemplate={TYPING}
+        promptPlaceholder={
+          selectedTicket
+            ? "Ask CodeBuddy about " + selectedTicket.Id + "…"
+            : "Ask about triage, WIP limits, or a ticket…"
+        }
+        promptMaxLength={4000}
+        showClearButton
+        enableAttachments={false}
+        enableStreaming
+        allowMessageQueue={false}
+        showToolCalls
+        allowToolArgumentEditing={false}
+        enableFeedback
+        showFollowUpSuggestions
+        enableScrollToBottom
+        autoHideMessageToolbar
+        redactSensitiveData
+        confirmExternalLinks
+        notifyOnBackgroundCompletion={false}
+        contextWindowSettings={{ enable: false }}
+        showDisclaimer
+        disclaimerContent="CodeBuddy can make mistakes. Review every answer before acting on it."
+        showHeader
+        allowConversationExport
+        responseToolbarSettings={RESPONSE_TOOLBAR}
+        promptToolbarSettings={PROMPT_TOOLBAR}
       />
+      {busy !== "idle" ? (
+        <div className="cb-progress" role="status" aria-live="polite">
+          <span>{busy === "approving" ? "Waiting for your approval…" : "CodeBuddy is working on your request…"}</span>
+          <ButtonComponent cssClass="e-outline e-small" content="Stop" onClick={stop} />
+        </div>
+      ) : null}
+      {failure ? (
+        <div className="cb-error" role="alert">
+          <span>{failure.message}</span>
+          <div className="cb-error-actions">
+            {failure.retryable ? (
+              <ButtonComponent cssClass="e-primary e-small" content="Retry" onClick={retry} />
+            ) : null}
+            <ButtonComponent cssClass="e-flat e-small" content="Dismiss" onClick={() => setFailure(null)} />
+          </div>
+        </div>
+      ) : null}
     </aside>
   );
 }

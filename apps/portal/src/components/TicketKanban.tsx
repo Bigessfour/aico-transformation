@@ -5,8 +5,12 @@ import {
   ColumnsDirective,
   ColumnDirective,
 } from "@syncfusion/ej2-react-kanban";
-import type { ActionEventArgs, CardClickEventArgs } from "@syncfusion/ej2-react-kanban";
-import "@syncfusion/ej2-tailwind3-theme/styles/kanban/index.css";
+import type {
+  ActionEventArgs,
+  CardClickEventArgs,
+  CardRenderedEventArgs,
+  DialogEventArgs,
+} from "@syncfusion/ej2-react-kanban";
 
 import type { BoardActionProposal } from "@aico/codebuddy";
 import CodeBuddyAssistPanel from "../codebuddy/CodeBuddyAssistPanel";
@@ -19,9 +23,15 @@ import { formatDue, isOverdue } from "../tickets/dueDate";
 import "./TicketKanban.css";
 
 const PRIORITY_COLOR: Record<Ticket["Priority"], string> = {
-  High: "#d13438",
-  Medium: "#f2a900",
-  Low: "#3a7bd5",
+  High: "var(--ux-priority-high)",
+  Medium: "var(--ux-priority-medium)",
+  Low: "var(--ux-priority-low)",
+};
+
+const PRIORITY_TEXT_COLOR: Record<Ticket["Priority"], string> = {
+  High: "var(--ux-priority-high-text)",
+  Medium: "var(--ux-priority-medium-text)",
+  Low: "var(--ux-priority-low-text)",
 };
 
 const GITHUB_ISSUES_URL = "https://github.com/codeplatoon-devops/aico-transformation/issues";
@@ -83,13 +93,22 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
   const cardTemplate = (props: Ticket) => {
     const overdue = isOverdue(props.DueDate);
     return (
-      <div className="tk-card">
+      <div
+        className="tk-card"
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            e.stopPropagation();
+            setSelected(tickets.find((t) => t.Id === props.Id) ?? props);
+          }
+        }}
+      >
         <span className="tk-card-bar" style={{ background: PRIORITY_COLOR[props.Priority] }} aria-hidden="true" />
         <div className="tk-card-body">
           <div className="tk-card-top">
             <span className="tk-type">{TYPE_LABEL[props.Type]}</span>
             <span className="tk-card-id">{props.Id}</span>
-            <span className="tk-priority" style={{ color: PRIORITY_COLOR[props.Priority] }}>
+            <span className="tk-priority" style={{ color: PRIORITY_TEXT_COLOR[props.Priority] }}>
               {props.Priority}
             </span>
           </div>
@@ -124,6 +143,24 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
         </span>
       </div>
     );
+  };
+
+  const tooltipTemplate = (props: Ticket) => (
+    <div className="tk-tooltip">
+      <strong>{props.Id} · {props.Title}</strong>
+      <div>{props.Type} · {props.Priority} priority</div>
+      <div>Assignee: {props.AssigneeName || "Unassigned"}</div>
+      <div>Due: {formatDue(props.DueDate)}{isOverdue(props.DueDate) ? " (overdue)" : ""}</div>
+    </div>
+  );
+
+  const onCardRendered = (args: CardRenderedEventArgs) => {
+    const card = tickets.find((t) => t.Id === args.data?.Id);
+    if (!card) return;
+    const element = args.element as HTMLElement;
+    element.setAttribute("tabindex", "0");
+    element.setAttribute("role", "button");
+    element.setAttribute("aria-label", [card.Id, card.Title, card.Status, card.Priority + " priority"].join(", "));
   };
 
   const onCardClick = (args: CardClickEventArgs) => {
@@ -174,6 +211,56 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
     [dataSource],
   );
 
+  const openTicketFromKanban = (data: Record<string, unknown> | undefined, edit: boolean) => {
+    const ticket = tickets.find((t) => t.Id === data?.Id);
+    if (!ticket) return false;
+    if (edit) {
+      setEditing(ticket);
+      setDraftTitle(ticket.Title);
+      setDraftNote("");
+      setSelected(ticket);
+      setEditorOpen(true);
+    } else {
+      setSelected(ticket);
+    }
+    return true;
+  };
+
+  const onCardDoubleClick = (args: CardClickEventArgs) => {
+    args.cancel = true;
+    openTicketFromKanban(args.data as Record<string, unknown>, true);
+  };
+
+  // Use the portal's ticket editor instead of a second, built-in editing dialog.
+  const onDialogOpen = (args: DialogEventArgs) => {
+    args.cancel = true;
+    if (!openTicketFromKanban(args.data, true)) {
+      setEditing(null);
+      setDraftTitle("");
+      setDraftNote("");
+      setEditorOpen(true);
+    }
+  };
+
+  const onActionBegin = (args: ActionEventArgs) => {
+    const changed = (args.changedRecords ?? []) as Ticket[];
+    for (const c of changed) {
+      if (!c.Status || !STATUSES.includes(c.Status)) continue;
+      const current = tickets.find((t) => t.Id === c.Id);
+      if (!current || current.Status === c.Status) continue;
+      const limit = WIP_LIMITS[c.Status];
+      if (limit !== undefined && tickets.filter((t) => t.Status === c.Status).length >= limit) {
+        setNotice([c.Status, "is at its WIP limit of", String(limit) + ".", "Finish or move another ticket first."].join(" "));
+        (args as ActionEventArgs & { cancel?: boolean }).cancel = true;
+        return;
+      }
+    }
+  };
+
+  const onActionFailure = () => {
+    setNotice("The board couldn't complete that action. Try again.");
+  };
+
   const openCreate = () => {
     setEditing(null);
     setDraftTitle("");
@@ -218,6 +305,20 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
     }
     setEditorOpen(false);
   };
+
+  useEffect(() => {
+    if (!editorOpen && !selected) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // Let the Inline AI Assist popup handle its own Escape first.
+      const target = event.target as HTMLElement | null;
+      if (target?.closest(".tk-inline-ai-wrap, .e-inline-ai")) return;
+      if (editorOpen) setEditorOpen(false);
+      else setSelected(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [editorOpen, selected]);
 
   return (
     <div className={"tk-layout" + (assistOpen ? "" : " tk-assist-collapsed")}>
@@ -275,9 +376,19 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
             ))}
           </select>
           {search || priority !== "All" ? (
-            <span className="tk-filter-count">
-              {visible.length} of {tickets.length} shown
-            </span>
+            <>
+              <span className="tk-filter-count" role="status">
+                {visible.length} of {tickets.length} shown
+              </span>
+              <ButtonComponent
+                cssClass="e-flat e-small"
+                content="Clear filters"
+                onClick={() => {
+                  setSearch("");
+                  setPriority("All");
+                }}
+              />
+            </>
           ) : null}
         </div>
 
@@ -287,14 +398,53 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
           </div>
         ) : null}
 
+        <div
+          className="tk-kanban"
+          role="region"
+          aria-label="Ticket Kanban board"
+          aria-describedby="tk-keyboard-help"
+        >
+        <p id="tk-keyboard-help" className="tk-sr-only">
+          Use Tab to move through tickets. Press Enter to view a ticket.
+        </p>
         <KanbanComponent
           id="aico-tickets"
+          cssClass="tk-kanban-control"
           keyField="Status"
+          width="100%"
+          height="auto"
+          cardHeight="auto"
           dataSource={visible as unknown as Record<string, unknown>[]}
           allowDragAndDrop
-          cardSettings={{ headerField: "Id", contentField: "Title", template: cardTemplate }}
+          allowColumnDragAndDrop={false}
+          allowKeyboard
+          enableHtmlSanitizer
+          showEmptyColumn
+          constraintType="Column"
+          cardSettings={{
+            headerField: "Id",
+            contentField: "Title",
+            template: cardTemplate,
+            selectionType: "Single",
+            showHeader: false,
+          }}
+          enableTooltip
+          tooltipTemplate={tooltipTemplate}
+          dialogSettings={{
+            model: {
+              isModal: true,
+              closeOnEscape: true,
+              showCloseIcon: true,
+              width: "560px",
+            },
+          }}
           cardClick={onCardClick}
+          cardDoubleClick={onCardDoubleClick}
+          dialogOpen={onDialogOpen}
+          cardRendered={onCardRendered}
+          actionBegin={onActionBegin}
           actionComplete={onActionComplete}
+          actionFailure={onActionFailure}
         >
           <ColumnsDirective>
             {STATUSES.map((s) => (
@@ -303,18 +453,23 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
                 headerText={s}
                 keyField={s}
                 template={columnTemplate}
+                minCount={0}
                 maxCount={WIP_LIMITS[s]}
-                showItemCount
+                showItemCount={false}
+                showAddButton={false}
+                allowDrag
+                allowDrop
               />
             ))}
           </ColumnsDirective>
         </KanbanComponent>
+        </div>
 
         {selected ? (
           <aside className="tk-side" role="dialog" aria-modal="true" aria-label={`${selected.Id} details`}>
             <div className="tk-side-head">
               <span className="tk-card-id">{selected.Id}</span>
-              <button type="button" aria-label="Close" onClick={() => setSelected(null)}>
+              <button type="button" aria-label="Close ticket details" onClick={() => setSelected(null)}>
                 ×
               </button>
             </div>
@@ -352,7 +507,19 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
             <h3 id="tk-modal-title">{editing ? `Edit ${editing.Id}` : "New ticket"}</h3>
             <label>
               Title
-              <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} />
+              <input
+                value={draftTitle}
+                onChange={(e) => setDraftTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && draftTitle.trim()) {
+                    e.preventDefault();
+                    void saveTicketForm();
+                  }
+                }}
+                maxLength={500}
+                required
+                autoFocus
+              />
             </label>
             <TicketNoteEditor
               value={draftNote}
