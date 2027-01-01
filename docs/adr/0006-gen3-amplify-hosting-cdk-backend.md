@@ -15,6 +15,7 @@ Steve deployed the portal with the **Amplify Gen3 CLI** (`aws amplifygen3`), not
 3. **Portal config:** Build-time `VITE_*` variables (`VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID`, `VITE_CODEBUDDY_API_URL`, `VITE_AWS_REGION`) instead of `amplify_outputs.json`.
 4. **CodeBuddy LLM:** Amazon Bedrock Grok via Lambda IAM (see [ADR 0007](./0007-codebuddy-bedrock-grok.md)); no xAI API key in the stack.
 5. **Retire:** Remove Gen2 `amplify/`, `amplify.yml`, and committed `amplify_outputs.json`.
+6. **Repository:** GitHub **`codeplatoon-devops/aico-transformation`** (transferred from `Bigessfour/aico-transformation`). **GitHub Pages** deploy workflow and `VITE_BASE_PATH` project-site paths removed — Amplify Gen3 is the only portal host.
 
 ## Portal staff UI
 

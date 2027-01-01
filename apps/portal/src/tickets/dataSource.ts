@@ -1,17 +1,17 @@
-import { SAMPLE_TICKETS } from "./sampleTickets";
 import type { Ticket } from "./types";
 
-/** Abstraction over GitHub Issues/Projects (future) or sample data (now). */
+/** Abstraction over GitHub Issues/Projects (#9) or an in-memory store (empty by default). */
 export interface TicketsDataSource {
   listTickets(): Promise<Ticket[]>;
   updateTicket(ticket: Ticket): Promise<Ticket>;
   createTicket?(ticket: Ticket): Promise<Ticket>;
 }
 
-export class SampleTicketsDataSource implements TicketsDataSource {
+/** In-memory store for local drag-and-drop until GitHub sync lands (#9). */
+export class InMemoryTicketsDataSource implements TicketsDataSource {
   private tickets: Ticket[];
 
-  constructor(seed: Ticket[] = SAMPLE_TICKETS) {
+  constructor(seed: Ticket[] = []) {
     this.tickets = seed.map((t) => ({ ...t }));
   }
 
@@ -33,7 +33,7 @@ export class SampleTicketsDataSource implements TicketsDataSource {
   }
 }
 
-/** Default data source for M1 shell — swap for GitHubTicketsDataSource later. */
+/** Production portal starts with no tickets until #9 wires GitHub Issues + Project. */
 export function createDefaultTicketsDataSource(): TicketsDataSource {
-  return new SampleTicketsDataSource();
+  return new InMemoryTicketsDataSource();
 }

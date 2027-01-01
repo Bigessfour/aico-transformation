@@ -23,6 +23,8 @@ const PRIORITY_COLOR: Record<Ticket["Priority"], string> = {
   Low: "#3a7bd5",
 };
 
+const GITHUB_ISSUES_URL = "https://github.com/codeplatoon-devops/aico-transformation/issues";
+
 const TYPE_LABEL: Record<Ticket["Type"], string> = {
   Epic: "Epic",
   Story: "Story",
@@ -40,7 +42,7 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
   const [priority, setPriority] = useState<string>("All");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Ticket | null>(null);
-  const [notice, setNotice] = useState("Local board only — changes stay in the browser until GitHub sync (#9).");
+  const [notice, setNotice] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftNote, setDraftNote] = useState("");
@@ -204,12 +206,32 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
         <header className="tk-head">
           <div>
             <h2>Ticket board</h2>
-            <p>Kanban for Code Platoon transformation work · GitHub Issues sync planned (#9).</p>
+            <p>
+              Kanban view for GitHub Issues + Project (
+              <a href={GITHUB_ISSUES_URL}>track work in the repo</a>
+              ). Issue #9 will load cards from GitHub.
+            </p>
           </div>
           <button type="button" className="tk-create-btn" onClick={openCreate}>
             + New ticket
           </button>
         </header>
+
+      {tickets.length === 0 ? (
+        <section className="tk-empty" aria-labelledby="tk-empty-title">
+          <h3 id="tk-empty-title">No tickets on the board yet</h3>
+          <p>
+            Work is tracked as GitHub Issues in{" "}
+            <a href={GITHUB_ISSUES_URL}>codeplatoon-devops/aico-transformation</a>. Epics #8–#17 are in the
+            backlog; this board will populate when issue #9 connects the portal to Issues and the Project.
+          </p>
+          <p>
+            <a className="tk-empty-cta" href={GITHUB_ISSUES_URL}>
+              Open GitHub Issues
+            </a>
+          </p>
+        </section>
+      ) : null}
 
         <div className="tk-toolbar">
           <input
@@ -226,9 +248,11 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
           </select>
         </div>
 
-        <div role="status" className="tk-status">
-          {notice}
-        </div>
+        {notice ? (
+          <div role="status" className="tk-status">
+            {notice}
+          </div>
+        ) : null}
 
         <KanbanComponent
           id="aico-tickets"
@@ -276,7 +300,13 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
                 {formatDue(selected.DueDate)}
               </dd>
               <dt>GitHub</dt>
-              <dd>{selected.GitHubIssue ? `Issue #${selected.GitHubIssue}` : "Not linked yet"}</dd>
+              <dd>
+                {selected.GitHubIssue ? (
+                  `Issue #${selected.GitHubIssue}`
+                ) : (
+                  <a href={GITHUB_ISSUES_URL}>Not linked yet</a>
+                )}
+              </dd>
             </dl>
             <button type="button" className="tk-buddy-btn" onClick={() => openEdit(selected)}>
               Edit title / notes
