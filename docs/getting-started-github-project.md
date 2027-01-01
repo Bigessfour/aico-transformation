@@ -1,6 +1,6 @@
 # Create the GitHub Project (owner setup)
 
-The agent seeding this repository cannot create a Project in your account. Complete these steps once on **Bigessfour/aico-transformation** (or your fork) so the board matches the portal and issue templates.
+The agent seeding this repository cannot create a Project in your account. Complete these steps once on **codeplatoon-devops/aico-transformation** (or your fork) so the board matches the portal and issue templates.
 
 ## 1. Create the Project
 
@@ -42,7 +42,7 @@ Run the **Sync labels** workflow once (Actions → Sync labels → Run workflow)
 
 ## 6. Next integration step (M1 → M2)
 
-The portal currently uses **example ticket data**. To connect GitHub:
+The portal Kanban starts **empty** until issue **#9** connects GitHub. To wire Issues + Project:
 
 1. Create a GitHub App or OAuth flow with `read:project` / `project` and `repo` scopes (decision deferred; document in a ticket).
 2. Implement `GitHubTicketsDataSource` in `apps/portal/src/tickets/` implementing `TicketsDataSource`.

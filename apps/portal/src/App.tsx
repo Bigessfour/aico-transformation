@@ -27,8 +27,8 @@ export default function App() {
         <TicketKanban dataSource={dataSource} />
       </main>
       <footer className="app-footer">
-        Personal transformation project · Example data only · See{" "}
-        <a href="https://github.com/Bigessfour/aico-transformation/blob/main/docs/getting-started-github-project.md">
+        Personal transformation project · Tickets from GitHub Issues (#9) · See{" "}
+        <a href="https://github.com/codeplatoon-devops/aico-transformation/blob/main/docs/getting-started-github-project.md">
           GitHub Project setup
         </a>
       </footer>

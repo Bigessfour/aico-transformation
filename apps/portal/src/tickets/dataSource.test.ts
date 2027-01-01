@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { SampleTicketsDataSource } from "./dataSource";
+import { InMemoryTicketsDataSource } from "./dataSource";
 import type { Ticket } from "./types";
 
-const one: Ticket[] = [
+const fixture: Ticket[] = [
   {
     Id: "T-1",
     Title: "Test",
@@ -15,9 +15,14 @@ const one: Ticket[] = [
   },
 ];
 
-describe("SampleTicketsDataSource", () => {
+describe("InMemoryTicketsDataSource", () => {
+  it("starts empty when no seed is provided", async () => {
+    const ds = new InMemoryTicketsDataSource();
+    expect(await ds.listTickets()).toEqual([]);
+  });
+
   it("lists and updates tickets in memory", async () => {
-    const ds = new SampleTicketsDataSource(one);
+    const ds = new InMemoryTicketsDataSource(fixture);
     const list = await ds.listTickets();
     expect(list).toHaveLength(1);
     const updated = { ...list[0], Status: "To Do" as const };

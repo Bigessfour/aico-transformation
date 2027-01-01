@@ -1,6 +1,6 @@
 # aico-transformation
 
-**Code Platoon AI Cloud & DevOps Transformation** — Stephen McKitrick’s personal project to give TAs and instructors one place to decide what to build (starting with **CodeBuddy** + a **Kanban ticket tracker** over GitHub Issues/Projects). Code Platoon is not the official owner unless it later adopts this repository. There is **no student data** in scope.
+**Code Platoon AI Cloud & DevOps Transformation** — Stephen McKitrick’s personal project to give TAs and instructors one place to decide what to build (starting with **CodeBuddy** + a **Kanban ticket tracker** over GitHub Issues/Projects). The repository lives at [codeplatoon-devops/aico-transformation](https://github.com/codeplatoon-devops/aico-transformation). There is **no student data** in scope.
 
 ## MVP
 
@@ -26,7 +26,7 @@ cp apps/portal/.env.example apps/portal/.env
 npm run dev:portal
 ```
 
-Open the URL Vite prints (usually `http://localhost:5173`). The board uses **fictional example tickets** until GitHub auth is implemented.
+Open the URL Vite prints (usually `http://localhost:5173`). The Kanban board starts **empty** until [issue #9](https://github.com/codeplatoon-devops/aico-transformation/issues/9) connects GitHub Issues + Project.
 
 ## Checks
 
@@ -38,15 +38,16 @@ npm run build --workspace=@aico/portal
 npm run check:cdk
 ```
 
-## Hosting
+## Hosting (AWS Amplify + CDK)
 
-| Environment | Doc |
+| Piece | Doc |
 | --- | --- |
-| **Amplify Gen3 (primary static)** | [docs/hosting-aws-amplify.md](docs/hosting-aws-amplify.md) — `amplify.jsonc`, account `388691194728` |
+| **Amplify Gen3 static portal** | [docs/hosting-aws-amplify.md](docs/hosting-aws-amplify.md) — `amplify.jsonc`, account `388691194728`, region `us-east-1` |
 | **CDK backend (Cognito + API)** | `infra/cdk/` — same doc |
-| GitHub Pages (fallback, manual) | [docs/hosting-github-pages.md](docs/hosting-github-pages.md) |
 
-Gen3 build vars: `SYNCFUSION_LICENSE_KEY`, `VITE_COGNITO_*`, `VITE_CODEBUDDY_API_URL`. CodeBuddy uses **Bedrock Grok** in Lambda (no xAI API key; see [ADR 0007](docs/adr/0007-codebuddy-bedrock-grok.md)).
+**Preview:** https://preview-5cg6--aico-transformation-36y9s9.amplify.app
+
+Amplify Gen3 build vars: `SYNCFUSION_LICENSE_KEY` (or `VITE_SYNCFUSION_LICENSE_KEY`), `VITE_COGNITO_*`, `VITE_CODEBUDDY_API_URL`. CodeBuddy uses **Bedrock Grok** in Lambda (no xAI API key; see [ADR 0007](docs/adr/0007-codebuddy-bedrock-grok.md)).
 
 ## Owner setup (manual)
 

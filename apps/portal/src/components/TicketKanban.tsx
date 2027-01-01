@@ -21,6 +21,8 @@ const PRIORITY_COLOR: Record<Ticket["Priority"], string> = {
   Low: "#3a7bd5",
 };
 
+const GITHUB_ISSUES_URL = "https://github.com/codeplatoon-devops/aico-transformation/issues";
+
 const TYPE_LABEL: Record<Ticket["Type"], string> = {
   Epic: "Epic",
   Story: "Story",
@@ -38,7 +40,7 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
   const [priority, setPriority] = useState<string>("All");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Ticket | null>(null);
-  const [notice, setNotice] = useState("Example data only — not connected to GitHub.");
+  const [notice, setNotice] = useState("");
   const [buddyPlan, setBuddyPlan] = useState<string | null>(null);
   const [buddyLoading, setBuddyLoading] = useState(false);
   const [buddyError, setBuddyError] = useState<string | null>(null);
@@ -137,9 +139,9 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
     setBuddyPlan(null);
     try {
       const body = [
-        `Example ticket ${selected.Id} (fictional sample data).`,
+        `Ticket ${selected.Id}.`,
         `Assignee: ${selected.AssigneeName}.`,
-        selected.GitHubIssue ? `Linked GitHub issue #${selected.GitHubIssue}.` : "Not linked to GitHub yet.",
+        selected.GitHubIssue ? `Linked GitHub issue #${selected.GitHubIssue}.` : "Not linked to a GitHub issue yet.",
       ].join(" ");
       const res = await client.advise({
         title: selected.Title,
@@ -183,7 +185,9 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
       }),
     );
     void persistChange(changed);
-    setNotice(`Moved ${changed.map((c) => `${c.Id} → ${c.Status}`).join(", ")} (simulated persist).`);
+    setNotice(
+      `Moved ${changed.map((c) => `${c.Id} → ${c.Status}`).join(", ")} (in-memory until GitHub sync).`,
+    );
   };
 
   return (
@@ -191,10 +195,29 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
       <header className="tk-head">
         <div>
           <h2>Ticket board</h2>
-          <p>Kanban over GitHub Issues (future). Columns match the GitHub Project Status field.</p>
+          <p>
+            Kanban view for GitHub Issues + Project (
+            <a href={GITHUB_ISSUES_URL}>track work in the repo</a>
+            ). Issue #9 will load cards from GitHub.
+          </p>
         </div>
-        <span className="tk-banner">Example tickets · Syncfusion Kanban</span>
       </header>
+
+      {tickets.length === 0 ? (
+        <section className="tk-empty" aria-labelledby="tk-empty-title">
+          <h3 id="tk-empty-title">No tickets on the board yet</h3>
+          <p>
+            Work is tracked as GitHub Issues in{" "}
+            <a href={GITHUB_ISSUES_URL}>codeplatoon-devops/aico-transformation</a>. Epics #8–#17 are in the
+            backlog; this board will populate when issue #9 connects the portal to Issues and the Project.
+          </p>
+          <p>
+            <a className="tk-empty-cta" href={GITHUB_ISSUES_URL}>
+              Open GitHub Issues
+            </a>
+          </p>
+        </section>
+      ) : null}
 
       <div className="tk-toolbar">
         <input
@@ -211,9 +234,11 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
         </select>
       </div>
 
-      <div role="status" className="tk-status">
-        {notice}
-      </div>
+      {notice ? (
+        <div role="status" className="tk-status">
+          {notice}
+        </div>
+      ) : null}
 
       <KanbanComponent
         id="aico-tickets"
@@ -261,7 +286,13 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
               {formatDue(selected.DueDate)}
             </dd>
             <dt>GitHub</dt>
-            <dd>{selected.GitHubIssue ? `Issue #${selected.GitHubIssue}` : "Not linked (example)"}</dd>
+            <dd>
+              {selected.GitHubIssue ? (
+                `Issue #${selected.GitHubIssue}`
+              ) : (
+                <a href={GITHUB_ISSUES_URL}>Not linked yet</a>
+              )}
+            </dd>
           </dl>
           <div className="tk-buddy">
             <button type="button" className="tk-buddy-btn" disabled={buddyLoading} onClick={() => void askCodeBuddy()}>
