@@ -17,7 +17,7 @@ export interface CodeBuddyAssistPanelProps {
   selectedTicket: Ticket | null;
   getAuthHeaders: () => Promise<Record<string, string>>;
   authEnabled: boolean;
-  onApplyBoardAction: (action: BoardActionProposal) => void;
+  onApplyBoardAction: (action: BoardActionProposal) => void | Promise<void>;
   onCollapse?: () => void;
 }
 
@@ -210,8 +210,13 @@ export default function CodeBuddyAssistPanel({
             const approved =
               decision.decision === "allow_once" || decision.decision === "always_allow";
             if (approved) {
-              onApplyBoardAction(action);
-              writer.updateToolCall(toolCallId, { status: "completed", result: "Applied in portal (simulated persist)." });
+              try {
+                await onApplyBoardAction(action);
+                writer.updateToolCall(toolCallId, { status: "completed", result: "Saved to GitHub Issues." });
+              } catch (err) {
+                const message = err instanceof Error ? err.message : "Could not save the approved board change.";
+                writer.updateToolCall(toolCallId, { status: "error", error: message });
+              }
             } else {
               writer.updateToolCall(toolCallId, { status: "error", error: decision.reason || "Rejected by staff." });
             }

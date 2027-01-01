@@ -8,7 +8,11 @@ export function applyBoardAction(tickets: Ticket[], action: BoardActionProposal)
     if (!STATUSES.includes(payload.status as TicketStatus)) {
       return tickets;
     }
-    return tickets.map((t) => (t.Id === payload.ticketId ? { ...t, Status: payload.status as TicketStatus } : t));
+    const wanted = String(payload.ticketId || "").replace(/^#/, "");
+    return tickets.map((t) => {
+      const ids = [t.Id, t.GitHubIssue != null ? String(t.GitHubIssue) : ""].map((id) => id.replace(/^#/, ""));
+      return ids.includes(wanted) ? { ...t, Status: payload.status as TicketStatus } : t;
+    });
   }
   if (action.type === "create_ticket") {
     const payload = action.payload as CreateTicketPayload;

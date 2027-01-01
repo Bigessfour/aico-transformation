@@ -63,6 +63,8 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
   const [draftNote, setDraftNote] = useState("");
   const [draftType, setDraftType] = useState<TicketType>("Story");
   const [editing, setEditing] = useState<Ticket | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [editorError, setEditorError] = useState("");
   const [assistOpen, setAssistOpen] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem("aico.codebuddy.open") !== "false";
@@ -207,11 +209,15 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
           const merged = { ...(tickets.find((t) => t.Id === c.Id) as Ticket), ...c };
           await dataSource.updateTicket(merged);
         }
+        setNotice(`Moved ${changed.map((c) => `${c.Id} → ${c.Status}`).join(", ")}.`);
+        await reloadTickets();
       } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Could not update the GitHub issue.");
-      await reloadTickets();
-    }
-  }, [dataSource, tickets, reloadTickets]);
+        setNotice(err instanceof Error ? err.message : "Could not update the GitHub issue.");
+        await reloadTickets();
+      }
+    },
+    [dataSource, tickets, reloadTickets],
+  );
 
   const onActionComplete = (args: ActionEventArgs) => {
     const changed = (args.changedRecords ?? []) as Ticket[];
@@ -222,39 +228,40 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
         return c ? { ...t, ...c } : t;
       }),
     );
+    setNotice(`Saving ${changed.map((c) => `${c.Id} → ${c.Status}`).join(", ")}…`);
     void persistChange(changed);
-    setNotice(`Moved ${changed.map((c) => `${c.Id} → ${c.Status}`).join(", ")}.`);
   };
 
   const onApplyBoardAction = useCallback(
-    (action: BoardActionProposal) => {
-      setTickets((prev) => {
-        const next = applyBoardAction(prev, action);
-        void (async () => {
-          try {
-            for (const t of next) {
-              if (!prev.find((p) => p.Id === t.Id)) {
-                if (dataSource.createTicket) {
-                  const created = await dataSource.createTicket({
-                    ...t,
-                    Body: (action.payload as { body?: string }).body || t.Body || "",
-                  });
-                  setTickets((current) => current.map((row) => (row.Id === t.Id ? created : row)));
-                }
-              } else if (prev.find((p) => p.Id === t.Id && p.Status !== t.Status)) {
-                await dataSource.updateTicket(t);
-              }
+    async (action: BoardActionProposal) => {
+      const prev = tickets;
+      const next = applyBoardAction(prev, action);
+      setTickets(next);
+      try {
+        for (const t of next) {
+          if (!prev.find((p) => p.Id === t.Id)) {
+            if (!dataSource.createTicket) {
+              throw new Error("Creating tickets is not available.");
             }
-          } catch (err) {
-            setNotice(err instanceof Error ? err.message : "Could not save the approved board change.");
-            await reloadTickets();
+            const created = await dataSource.createTicket({
+              ...t,
+              Body: (action.payload as { body?: string }).body || t.Body || "",
+            });
+            setTickets((current) => current.map((row) => (row.Id === t.Id ? created : row)));
+          } else if (prev.find((p) => p.Id === t.Id && p.Status !== t.Status)) {
+            await dataSource.updateTicket(t);
           }
-        })();
-        setNotice(`Applied approved action: ${action.summary}`);
-        return next;
-      });
+        }
+        setNotice(`Saved approved action: ${action.summary}`);
+        await reloadTickets();
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Could not save the approved board change.";
+        setNotice(message);
+        await reloadTickets();
+        throw err instanceof Error ? err : new Error(message);
+      }
     },
-    [dataSource, reloadTickets],
+    [dataSource, reloadTickets, tickets],
   );
 
   const openTicketFromKanban = (data: Record<string, unknown> | undefined, edit: boolean) => {
@@ -263,7 +270,8 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
     if (edit) {
       setEditing(ticket);
       setDraftTitle(ticket.Title);
-      setDraftNote("");
+      setDraftNote(ticket.Body || "");
+      setEditorError("");
       setSelected(ticket);
       setEditorOpen(true);
     } else {
@@ -284,6 +292,7 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
       setEditing(null);
       setDraftTitle("");
       setDraftNote("");
+      setEditorError("");
       setEditorOpen(true);
     }
   };
@@ -312,21 +321,25 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
     setDraftTitle("");
     setDraftNote("");
     setDraftType("Story");
+    setEditorError("");
     setEditorOpen(true);
   };
 
   const openEdit = (ticket: Ticket) => {
     setEditing(ticket);
     setDraftTitle(ticket.Title);
-    setDraftNote("");
+    setDraftNote(ticket.Body || "");
+    setEditorError("");
     setEditorOpen(true);
   };
 
   const saveTicketForm = async () => {
-    if (!draftTitle.trim()) return;
+    if (!draftTitle.trim() || saving) return;
+    setSaving(true);
+    setEditorError("");
     try {
     if (editing) {
-      const updated = { ...editing, Title: draftTitle.trim() };
+      const updated = { ...editing, Title: draftTitle.trim(), Body: draftNote };
       setTickets((prev) => prev.map((t) => (t.Id === editing.Id ? updated : t)));
       const saved = await dataSource.updateTicket(updated);
       setTickets((prev) => prev.map((t) => (t.Id === editing.Id ? saved : t)));
@@ -354,7 +367,14 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
     }
     setEditorOpen(false);
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Could not save the ticket.");
+      const message = err instanceof Error ? err.message : "Could not save the ticket.";
+      setEditorError(message);
+      setNotice(message);
+      if (editing) {
+        setTickets((prev) => prev.map((t) => (t.Id === editing.Id ? editing : t)));
+      }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -593,12 +613,17 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
               getAuthHeaders={getAuthHeaders}
               authEnabled={authEnabled}
             />
+            {editorError ? (
+              <p className="tk-editor-error" role="alert">
+                {editorError}
+              </p>
+            ) : null}
             <div className="tk-modal-actions">
-              <ButtonComponent cssClass="e-outline" content="Cancel" onClick={() => setEditorOpen(false)} />
+              <ButtonComponent cssClass="e-outline" content="Cancel" disabled={saving} onClick={() => setEditorOpen(false)} />
               <ButtonComponent
                 cssClass="e-primary"
-                content={editing ? "Save changes" : "Create ticket"}
-                disabled={!draftTitle.trim()}
+                content={saving ? (editing ? "Saving…" : "Creating…") : editing ? "Save changes" : "Create ticket"}
+                disabled={!draftTitle.trim() || saving}
                 onClick={() => void saveTicketForm()}
               />
             </div>
