@@ -77,7 +77,8 @@ export class AicoBackendStack extends cdk.Stack {
     const adviseFn = new lambda.Function(this, "CodebuddyAdviseFn", {
       handler: "handler.handler",
       runtime: lambda.Runtime.PYTHON_3_12,
-      timeout: cdk.Duration.seconds(30),
+      // Bedrock reads stop after 22s; the handler returns a JSON timeout error after 25s.
+      timeout: cdk.Duration.seconds(28),
       memorySize: 512,
       environment: {
         BEDROCK_MODEL_ID: bedrockModelId,
@@ -136,7 +137,9 @@ export class AicoBackendStack extends cdk.Stack {
       userPoolClients: [userPoolClient],
     });
 
-    const integration = new HttpLambdaIntegration("CodebuddyAdviseIntegration", adviseFn);
+    const integration = new HttpLambdaIntegration("CodebuddyAdviseIntegration", adviseFn, {
+      timeout: cdk.Duration.seconds(29),
+    });
 
     const httpApi = new HttpApi(this, "CodebuddyHttpApi", {
       apiName: "aico-codebuddy",

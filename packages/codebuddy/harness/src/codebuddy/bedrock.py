@@ -4,7 +4,21 @@ import os
 import re
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import ClientError
+
+
+def _client():
+    # Must finish before the Lambda handler deadline (25s), Lambda (28s), and API Gateway (29s).
+    return boto3.client(
+        'bedrock-runtime',
+        region_name=_region(),
+        config=Config(
+            connect_timeout=3,
+            read_timeout=22,
+            retries={'mode': 'standard', 'total_max_attempts': 1},
+        ),
+    )
 
 
 def _model_id(config):
@@ -43,7 +57,7 @@ def _extract_text(content_blocks):
 
 def converse_messages(config, messages, json_output=False, max_tokens=2048):
     model_id = _model_id(config)
-    client = boto3.client('bedrock-runtime', region_name=_region())
+    client = _client()
     system, converse_messages_list = _to_bedrock_messages(messages)
     kwargs = {
         'modelId': model_id,
@@ -79,7 +93,7 @@ def converse_messages(config, messages, json_output=False, max_tokens=2048):
 def converse_stream(config, messages, on_delta, max_tokens=2048):
     """Optional streaming via ConverseStream; calls on_delta(str) for each text delta."""
     model_id = _model_id(config)
-    client = boto3.client('bedrock-runtime', region_name=_region())
+    client = _client()
     system, converse_messages_list = _to_bedrock_messages(messages)
     kwargs = {
         'modelId': model_id,
