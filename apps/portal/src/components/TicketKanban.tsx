@@ -184,7 +184,7 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
       <strong>{props.Id} · {props.Title}</strong>
       <div>{props.Type} · {props.Priority} priority</div>
       <div>Assignee: {props.AssigneeName || "Unassigned"}</div>
-      <div>Due: {formatDue(props.DueDate)}{isOverdue(props.DueDate) ? " (overdue)" : ""}</div>
+      <div>Due: {props.DueDate ? formatDue(props.DueDate) : "No due date"}{props.DueDate && isOverdue(props.DueDate) ? " (overdue)" : ""}</div>
     </div>
   );
 
@@ -556,8 +556,8 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
               <dt>Assignee</dt>
               <dd>{selected.AssigneeName}</dd>
               <dt>Due</dt>
-              <dd className={isOverdue(selected.DueDate) ? "tk-due-overdue" : undefined}>
-                {formatDue(selected.DueDate)}
+              <dd className={selected.DueDate && isOverdue(selected.DueDate) ? "tk-due-overdue" : undefined}>
+                {selected.DueDate ? formatDue(selected.DueDate) : "No due date"}
               </dd>
               <dt>GitHub</dt>
               <dd>

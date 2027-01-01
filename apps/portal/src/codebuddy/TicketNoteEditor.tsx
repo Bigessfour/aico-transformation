@@ -95,6 +95,14 @@ export default function TicketNoteEditor({
         />
       </div>
       <div className="tk-inline-ai-wrap">
+        <button
+          type="button"
+          className="tk-inline-open"
+          disabled={disabled || busy}
+          onClick={() => inlineRef.current?.showPopup()}
+        >
+          AI Assist
+        </button>
         <InlineAIAssistComponent
           ref={inlineRef}
           cssClass="tk-inline-ai"

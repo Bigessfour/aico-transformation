@@ -326,11 +326,7 @@ export default function CodeBuddyAssistPanel({
         promptSuggestionsHeader="Try asking"
         bannerTemplate={BANNER}
         responseAnimationTemplate={TYPING}
-        promptPlaceholder={
-          selectedTicket
-            ? "Ask CodeBuddy about " + selectedTicket.Id + "…"
-            : "Ask about triage, WIP limits, or a ticket…"
-        }
+        promptPlaceholder="Ask about triage, WIP limits, or a ticket…"
         promptMaxLength={4000}
         showClearButton
         enableAttachments={false}
