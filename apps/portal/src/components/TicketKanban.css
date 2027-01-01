@@ -697,3 +697,12 @@
   font-size: 12px;
   color: var(--ux-link);
 }
+
+.tk-editor-error {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, #b60205 12%, transparent);
+  color: #b60205;
+  font-size: 0.9rem;
+}

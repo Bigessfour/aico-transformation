@@ -58,3 +58,66 @@ describe("GitHub issue mapping", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("GitHub issue writes", () => {
+  const ticket = {
+    Id: "#9",
+    Title: "Connect Kanban",
+    Type: "Story" as const,
+    Status: "To Do" as const,
+    Priority: "Medium" as const,
+    Assignee: "UA",
+    AssigneeName: "Unassigned",
+    DueDate: "",
+    GitHubIssue: 9,
+    Body: "Updated notes",
+  };
+
+  it("sends title, status, and body when saving an edit", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          issue: {
+            number: 9,
+            title: "Connect Kanban",
+            body: "Updated notes",
+            labels: ["type:story"],
+            type: "Story",
+            status: "To Do",
+            priority: "Medium",
+            assignee: "",
+            assigneeInitials: "UA",
+            url: "https://github.com/codeplatoon-devops/aico-transformation/issues/9",
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const ds = new GitHubTicketsDataSource("https://api.example.com", async () => ({ Authorization: "Bearer test" }));
+    await ds.updateTicket(ticket);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/issues/9",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({ status: "To Do", title: "Connect Kanban", body: "Updated notes" }),
+      }),
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it("explains a GitHub token that cannot write issues", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ error: "Resource not accessible by personal access token" }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const ds = new GitHubTicketsDataSource("https://api.example.com", async () => ({ Authorization: "Bearer test" }));
+    await expect(
+      ds.createTicket({ ...ticket, Title: "New", Body: "" }),
+    ).rejects.toThrow(/cannot write issues/);
+    vi.unstubAllGlobals();
+  });
+});

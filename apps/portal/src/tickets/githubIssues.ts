@@ -68,6 +68,9 @@ export class GitHubTicketsDataSource implements TicketsDataSource {
       } catch {
         /* keep status message */
       }
+      if (res.status === 403 && /not accessible by personal access token/i.test(message)) {
+        message = "GitHub refused this change because the stored token cannot write issues. Grant the fine-grained token Issues: Read and write on codeplatoon-devops/aico-transformation.";
+      }
       throw new Error(message);
     }
     return res;
@@ -103,6 +106,7 @@ export class GitHubTicketsDataSource implements TicketsDataSource {
       body: JSON.stringify({
         status: ticket.Status,
         title: ticket.Title,
+        body: ticket.Body ?? "",
       }),
     });
     const payload = (await res.json()) as { issue: GitHubIssueDto };
