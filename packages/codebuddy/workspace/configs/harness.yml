@@ -1,0 +1,9 @@
+directories:
+  workspace:
+    path: .
+    access: read
+    required: true
+  sandbox:
+    path: .codebuddy/sandbox
+    access: write
+    required: false

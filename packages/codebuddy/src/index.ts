@@ -1,4 +1,12 @@
-export type { CodeBuddyHarness, TicketAdviceRequest, TicketAdviceResponse } from "./types.js";
+export type {
+  CodeBuddyHarness,
+  TicketAdviceRequest,
+  TicketAdviceResponse,
+  BoardActionProposal,
+  CreateTicketPayload,
+  MoveCardPayload,
+  BoardActionType,
+} from "./types.js";
 export { LIMITS, validateTicketAdviceRequest } from "./limits.js";
-export { XaiStandInHarness } from "./xai-standin-harness.js";
 export { CodeBuddyHttpClient } from "./http-client.js";
+export { stripBoardActionsBlock, boardActionServerName, boardActionToolName } from "./board-actions.js";

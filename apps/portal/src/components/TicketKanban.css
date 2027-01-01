@@ -1,7 +1,82 @@
+.tk-layout {
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+  min-height: calc(100vh - 8rem);
+}
+
 .tk-board {
   position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
   font-family: system-ui, sans-serif;
   color: #1f2328;
+}
+
+.tk-create-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 0.45rem 0.9rem;
+  background: #2563eb;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tk-modal {
+  position: fixed;
+  inset: 10% auto auto 50%;
+  transform: translateX(-50%);
+  width: min(520px, 92vw);
+  background: #fff;
+  border: 1px solid #d1d9e0;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.12);
+  z-index: 40;
+}
+
+.tk-modal label {
+  display: block;
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+}
+
+.tk-modal input {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.tk-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.tk-note-editor textarea {
+  width: 100%;
+  font-family: inherit;
+}
+
+.tk-inline-preview {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.tk-inline-preview pre {
+  white-space: pre-wrap;
+  background: #f3f4f6;
+  padding: 0.5rem;
+  border-radius: 8px;
+  max-height: 12rem;
+  overflow: auto;
+}
+
+.tk-inline-accept,
+.tk-inline-discard {
+  margin-right: 0.5rem;
+  margin-top: 0.35rem;
 }
 
 .tk-head {

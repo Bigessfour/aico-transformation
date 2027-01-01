@@ -12,15 +12,15 @@
   "dependencies": {
     "@aico/codebuddy": "0.1.0",
     "@aico/feature-staff-auth": "0.1.0",
-    "aws-amplify": "^6.15.5",
+    "@syncfusion/ej2-react-interactive-chat": "36.1.30",
     "@syncfusion/ej2-react-kanban": "36.1.30",
     "@syncfusion/ej2-tailwind3-theme": "36.1.30",
+    "aws-amplify": "^6.15.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.18",
-    "tailwindcss": "^4.1.18",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@types/node": "^26.6.12",
@@ -28,6 +28,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^25.0.1",
+    "tailwindcss": "^4.1.18",
     "typescript": "~7.1.2",
     "vite": "^8.4.5",
     "vitest": "^2.1.8"

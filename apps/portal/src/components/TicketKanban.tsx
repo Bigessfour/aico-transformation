@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   KanbanComponent,
   ColumnsDirective,
@@ -7,9 +7,11 @@ import {
 import type { ActionEventArgs, CardClickEventArgs } from "@syncfusion/ej2-react-kanban";
 import "@syncfusion/ej2-tailwind3-theme/styles/kanban/index.css";
 
+import type { BoardActionProposal } from "@aico/codebuddy";
+import CodeBuddyAssistPanel from "../codebuddy/CodeBuddyAssistPanel";
+import { applyBoardAction } from "../codebuddy/boardActions";
+import TicketNoteEditor from "../codebuddy/TicketNoteEditor";
 import { useStaffAuth } from "../auth/StaffAuthContext";
-import { createPortalCodeBuddyClient } from "../codebuddy/client";
-import { codebuddyApiBaseUrl } from "../config/staffEnv";
 import type { TicketsDataSource } from "../tickets/dataSource";
 import { PRIORITIES, STATUSES, WIP_LIMITS, type Ticket, type TicketStatus } from "../tickets/types";
 import { formatDue, isOverdue } from "../tickets/dueDate";
@@ -41,10 +43,10 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Ticket | null>(null);
   const [notice, setNotice] = useState("");
-  const [buddyPlan, setBuddyPlan] = useState<string | null>(null);
-  const [buddyLoading, setBuddyLoading] = useState(false);
-  const [buddyError, setBuddyError] = useState<string | null>(null);
-  const buddyRequestTicketId = useRef<string | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftNote, setDraftNote] = useState("");
+  const [editing, setEditing] = useState<Ticket | null>(null);
 
   useEffect(() => {
     void dataSource.listTickets().then(setTickets);
@@ -108,61 +110,6 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
   const onCardClick = (args: CardClickEventArgs) => {
     args.cancel = true;
     setSelected(args.data as Ticket);
-    setBuddyPlan(null);
-    setBuddyError(null);
-  };
-
-  const askCodeBuddy = async () => {
-    if (!selected) return;
-    const ticketId = selected.Id;
-    buddyRequestTicketId.current = ticketId;
-    const api = codebuddyApiBaseUrl();
-    if (!api) {
-      setBuddyError("CodeBuddy API URL is not configured. Deploy the Amplify backend first.");
-      return;
-    }
-    if (authEnabled) {
-      try {
-        await getAuthHeaders();
-      } catch {
-        setBuddyError("Sign in to use CodeBuddy.");
-        return;
-      }
-    }
-    const client = createPortalCodeBuddyClient(getAuthHeaders);
-    if (!client) {
-      setBuddyError("Could not create CodeBuddy client.");
-      return;
-    }
-    setBuddyLoading(true);
-    setBuddyError(null);
-    setBuddyPlan(null);
-    try {
-      const body = [
-        `Ticket ${selected.Id}.`,
-        `Assignee: ${selected.AssigneeName}.`,
-        selected.GitHubIssue ? `Linked GitHub issue #${selected.GitHubIssue}.` : "Not linked to a GitHub issue yet.",
-      ].join(" ");
-      const res = await client.advise({
-        title: selected.Title,
-        body,
-        labels: [selected.Type, selected.Status, selected.Priority],
-        type: selected.Type,
-        status: selected.Status,
-        priority: selected.Priority,
-      });
-      if (buddyRequestTicketId.current === ticketId) {
-        setBuddyPlan(res.plan);
-      }
-    } catch (err) {
-      if (buddyRequestTicketId.current === ticketId) {
-        setBuddyError(err instanceof Error ? err.message : "CodeBuddy request failed");
-      }
-    } finally {
-      if (buddyRequestTicketId.current === ticketId) {
-        setBuddyLoading(false);
-      }
-    }
   };
 
   const persistChange = useCallback(
@@ -185,23 +132,90 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
       }),
     );
     void persistChange(changed);
-    setNotice(
-      `Moved ${changed.map((c) => `${c.Id} → ${c.Status}`).join(", ")} (in-memory until GitHub sync).`,
-    );
+    setNotice(`Moved ${changed.map((c) => `${c.Id} → ${c.Status}`).join(", ")} (local persist).`);
+  };
+
+  const onApplyBoardAction = useCallback(
+    (action: BoardActionProposal) => {
+      setTickets((prev) => {
+        const next = applyBoardAction(prev, action);
+        void (async () => {
+          for (const t of next) {
+            if (!prev.find((p) => p.Id === t.Id)) {
+              await dataSource.createTicket?.(t);
+            } else if (prev.find((p) => p.Id === t.Id && p.Status !== t.Status)) {
+              await dataSource.updateTicket(t);
+            }
+          }
+        })();
+        setNotice(`Applied approved action: ${action.summary}`);
+        return next;
+      });
+    },
+    [dataSource],
+  );
+
+  const openCreate = () => {
+    setEditing(null);
+    setDraftTitle("");
+    setDraftNote("");
+    setEditorOpen(true);
+  };
+
+  const openEdit = (ticket: Ticket) => {
+    setEditing(ticket);
+    setDraftTitle(ticket.Title);
+    setDraftNote("");
+    setEditorOpen(true);
+  };
+
+  const saveTicketForm = async () => {
+    if (!draftTitle.trim()) return;
+    if (editing) {
+      const updated = { ...editing, Title: draftTitle.trim() };
+      setTickets((prev) => prev.map((t) => (t.Id === editing.Id ? updated : t)));
+      await dataSource.updateTicket(updated);
+      setSelected(updated);
+      setNotice(`Updated ${editing.Id} title (local persist).`);
+    } else {
+      const next = applyBoardAction(tickets, {
+        id: "local-create",
+        type: "create_ticket",
+        summary: draftTitle,
+        payload: {
+          title: draftTitle.trim(),
+          type: "Story",
+          status: "Triage",
+          priority: "Medium",
+          body: draftNote,
+        },
+      });
+      setTickets(next);
+      const created = next[next.length - 1];
+      if (created && dataSource.createTicket) {
+        await dataSource.createTicket(created);
+      }
+      setNotice(`Created ${created?.Id ?? "ticket"} (local persist).`);
+    }
+    setEditorOpen(false);
   };
 
   return (
-    <div className="tk-board">
-      <header className="tk-head">
-        <div>
-          <h2>Ticket board</h2>
-          <p>
-            Kanban view for GitHub Issues + Project (
-            <a href={GITHUB_ISSUES_URL}>track work in the repo</a>
-            ). Issue #9 will load cards from GitHub.
-          </p>
-        </div>
-      </header>
+    <div className="tk-layout">
+      <div className="tk-board">
+        <header className="tk-head">
+          <div>
+            <h2>Ticket board</h2>
+            <p>
+              Kanban view for GitHub Issues + Project (
+              <a href={GITHUB_ISSUES_URL}>track work in the repo</a>
+              ). Issue #9 will load cards from GitHub.
+            </p>
+          </div>
+          <button type="button" className="tk-create-btn" onClick={openCreate}>
+            + New ticket
+          </button>
+        </header>
 
       {tickets.length === 0 ? (
         <section className="tk-empty" aria-labelledby="tk-empty-title">
@@ -219,91 +233,118 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
         </section>
       ) : null}
 
-      <div className="tk-toolbar">
-        <input
-          aria-label="Search tickets"
-          placeholder="Search ID, title, type…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select aria-label="Filter by priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
-          <option>All</option>
-          {PRIORITIES.map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-        </select>
+        <div className="tk-toolbar">
+          <input
+            aria-label="Search tickets"
+            placeholder="Search ID, title, type…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <select aria-label="Filter by priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
+            <option>All</option>
+            {PRIORITIES.map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </select>
+        </div>
+
+        {notice ? (
+          <div role="status" className="tk-status">
+            {notice}
+          </div>
+        ) : null}
+
+        <KanbanComponent
+          id="aico-tickets"
+          keyField="Status"
+          dataSource={visible as unknown as Record<string, unknown>[]}
+          allowDragAndDrop
+          cardSettings={{ headerField: "Id", contentField: "Title", template: cardTemplate }}
+          cardClick={onCardClick}
+          actionComplete={onActionComplete}
+        >
+          <ColumnsDirective>
+            {STATUSES.map((s) => (
+              <ColumnDirective
+                key={s}
+                headerText={s}
+                keyField={s}
+                template={columnTemplate}
+                maxCount={WIP_LIMITS[s]}
+                showItemCount
+              />
+            ))}
+          </ColumnsDirective>
+        </KanbanComponent>
+
+        {selected ? (
+          <aside className="tk-side" role="dialog" aria-label={`${selected.Id} details`}>
+            <div className="tk-side-head">
+              <span className="tk-card-id">{selected.Id}</span>
+              <button type="button" aria-label="Close" onClick={() => setSelected(null)}>
+                ×
+              </button>
+            </div>
+            <h3>{selected.Title}</h3>
+            <dl>
+              <dt>Type</dt>
+              <dd>{selected.Type}</dd>
+              <dt>Status</dt>
+              <dd>{selected.Status}</dd>
+              <dt>Priority</dt>
+              <dd>{selected.Priority}</dd>
+              <dt>Assignee</dt>
+              <dd>{selected.AssigneeName}</dd>
+              <dt>Due</dt>
+              <dd className={isOverdue(selected.DueDate) ? "tk-due-overdue" : undefined}>
+                {formatDue(selected.DueDate)}
+              </dd>
+              <dt>GitHub</dt>
+              <dd>
+                {selected.GitHubIssue ? (
+                  `Issue #${selected.GitHubIssue}`
+                ) : (
+                  <a href={GITHUB_ISSUES_URL}>Not linked yet</a>
+                )}
+              </dd>
+            </dl>
+            <button type="button" className="tk-buddy-btn" onClick={() => openEdit(selected)}>
+              Edit title / notes
+            </button>
+          </aside>
+        ) : null}
+
+        {editorOpen ? (
+          <aside className="tk-modal" role="dialog" aria-labelledby="tk-modal-title">
+            <h3 id="tk-modal-title">{editing ? `Edit ${editing.Id}` : "New ticket"}</h3>
+            <label>
+              Title
+              <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} />
+            </label>
+            <TicketNoteEditor
+              value={draftNote}
+              onChange={setDraftNote}
+              getAuthHeaders={getAuthHeaders}
+              authEnabled={authEnabled}
+            />
+            <div className="tk-modal-actions">
+              <button type="button" onClick={() => setEditorOpen(false)}>
+                Cancel
+              </button>
+              <button type="button" className="tk-create-btn" onClick={() => void saveTicketForm()}>
+                Save
+              </button>
+            </div>
+          </aside>
+        ) : null}
       </div>
 
-      {notice ? (
-        <div role="status" className="tk-status">
-          {notice}
-        </div>
-      ) : null}
-
-      <KanbanComponent
-        id="aico-tickets"
-        keyField="Status"
-        dataSource={visible as unknown as Record<string, unknown>[]}
-        allowDragAndDrop
-        cardSettings={{ headerField: "Id", contentField: "Title", template: cardTemplate }}
-        cardClick={onCardClick}
-        actionComplete={onActionComplete}
-      >
-        <ColumnsDirective>
-          {STATUSES.map((s) => (
-            <ColumnDirective
-              key={s}
-              headerText={s}
-              keyField={s}
-              template={columnTemplate}
-              maxCount={WIP_LIMITS[s]}
-              showItemCount
-            />
-          ))}
-        </ColumnsDirective>
-      </KanbanComponent>
-
-      {selected ? (
-        <aside className="tk-side" role="dialog" aria-label={`${selected.Id} details`}>
-          <div className="tk-side-head">
-            <span className="tk-card-id">{selected.Id}</span>
-            <button type="button" aria-label="Close" onClick={() => setSelected(null)}>
-              ×
-            </button>
-          </div>
-          <h3>{selected.Title}</h3>
-          <dl>
-            <dt>Type</dt>
-            <dd>{selected.Type}</dd>
-            <dt>Status</dt>
-            <dd>{selected.Status}</dd>
-            <dt>Priority</dt>
-            <dd>{selected.Priority}</dd>
-            <dt>Assignee</dt>
-            <dd>{selected.AssigneeName}</dd>
-            <dt>Due</dt>
-            <dd className={isOverdue(selected.DueDate) ? "tk-due-overdue" : undefined}>
-              {formatDue(selected.DueDate)}
-            </dd>
-            <dt>GitHub</dt>
-            <dd>
-              {selected.GitHubIssue ? (
-                `Issue #${selected.GitHubIssue}`
-              ) : (
-                <a href={GITHUB_ISSUES_URL}>Not linked yet</a>
-              )}
-            </dd>
-          </dl>
-          <div className="tk-buddy">
-            <button type="button" className="tk-buddy-btn" disabled={buddyLoading} onClick={() => void askCodeBuddy()}>
-              {buddyLoading ? "Asking CodeBuddy…" : "✦ Ask CodeBuddy"}
-            </button>
-            <p className="tk-buddy-hint">Suggested plan only — a human confirms before any GitHub change.</p>
-            {buddyError ? <p className="tk-buddy-error">{buddyError}</p> : null}
-            {buddyPlan ? <pre className="tk-buddy-plan">{buddyPlan}</pre> : null}
-          </div>
-        </aside>
-      ) : null}
+      <CodeBuddyAssistPanel
+        selectedTicket={selected}
+        getAuthHeaders={getAuthHeaders}
+        authEnabled={authEnabled}
+        onApplyBoardAction={onApplyBoardAction}
+      />
     </div>
   );
 }

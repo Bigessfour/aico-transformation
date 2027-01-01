@@ -1,0 +1,29 @@
+.cb-assist-panel {
+  flex: 0 0 min(420px, 38vw);
+  min-width: 320px;
+  border-left: 1px solid #e5e7eb;
+  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 8rem);
+}
+
+.cb-assist-head {
+  padding: 0.75rem 1rem 0.25rem;
+}
+
+.cb-assist-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.cb-assist-head p {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+#aico-codebuddy-assist {
+  flex: 1;
+  min-height: 0;
+}

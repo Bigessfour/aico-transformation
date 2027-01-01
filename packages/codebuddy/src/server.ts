@@ -1,5 +1,4 @@
-/** Node / Lambda entry — avoid importing browser-only code. */
+/** Shared request validation (Lambda + local tests). */
 export { LIMITS, validateTicketAdviceRequest } from "./limits.js";
-export { BedrockGrokStandInHarness } from "./bedrock-grok-standin-harness.js";
-export { XaiStandInHarness } from "./xai-standin-harness.js";
-export type { TicketAdviceRequest, TicketAdviceResponse } from "./types.js";
+export type { TicketAdviceRequest, TicketAdviceResponse, BoardActionProposal } from "./types.js";
+export { stripBoardActionsBlock, boardActionServerName, boardActionToolName } from "./board-actions.js";
