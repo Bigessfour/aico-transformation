@@ -34,7 +34,7 @@ const FOLLOW_UPS = [
 const BANNER =
   '<div class="cb-banner"><div class="cb-banner-mark" aria-hidden="true">✦</div>' +
   "<h4>How can CodeBuddy help?</h4>" +
-  "<p>Ask for next steps, a board summary, or a draft ticket. Select a ticket first to give CodeBuddy its context.</p></div>";
+  "<p>Ask for next steps, a board summary, or a draft ticket.</p></div>";
 
 const TYPING =
   '<div class="cb-typing" role="status" aria-label="CodeBuddy is typing">' +
@@ -69,6 +69,9 @@ export default function CodeBuddyAssistPanel({
   const activeRef = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState<"idle" | "requesting" | "approving">("idle");
   const [failure, setFailure] = useState<{ message: string; prompt: string; retryable: boolean } | null>(null);
+  const [hasConversation, setHasConversation] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -134,6 +137,7 @@ export default function CodeBuddyAssistPanel({
       }
 
       activeRef.current = controller;
+      setHasConversation(true);
       setBusy("requesting");
       let stage: "request" | "response" = "request";
       try {
@@ -261,6 +265,7 @@ export default function CodeBuddyAssistPanel({
   const clearConversation = useCallback(() => {
     stop();
     assistRef.current?.deleteAllConversations();
+    setHasConversation(false);
     setFailure(null);
     assistRef.current?.focusPromptInput();
   }, [stop]);
@@ -272,21 +277,90 @@ export default function CodeBuddyAssistPanel({
     assistRef.current?.executePrompt(prompt);
   };
 
+  const exportChat = () => {
+    setMenuOpen(false);
+    const root = document.getElementById("aico-codebuddy-assist");
+    const text = (root?.innerText || "").trim();
+    const blob = new Blob([text || "No conversation yet."], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "codebuddy-conversation.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
-    <aside className="cb-assist-panel" aria-label="CodeBuddy assist" aria-busy={busy !== "idle"}>
+    <aside
+      className={"cb-assist-panel" + (expanded ? " cb-assist-expanded" : "")}
+      aria-label="CodeBuddy assist"
+      aria-busy={busy !== "idle"}
+    >
       <header className="cb-assist-head">
         <div className="cb-assist-title">
-          <h3>
-            <span className="cb-assist-mark" aria-hidden="true">✦</span> CodeBuddy
-          </h3>
+          <div className="cb-assist-brand">
+            <h3>
+              <span className="cb-assist-mark" aria-hidden="true">✦</span> CodeBuddy
+            </h3>
+            <span
+              className={"cb-context-chip" + (selectedTicket ? " cb-context-chip-selected" : "")}
+              title={selectedTicket ? selectedTicket.Id + " · " + selectedTicket.Title : "Whole board"}
+            >
+              {selectedTicket ? selectedTicket.Id + " · " + selectedTicket.Title : "Whole board"}
+            </span>
+          </div>
           <div className="cb-assist-actions">
-            <ButtonComponent
-              cssClass="e-flat e-small cb-assist-clear"
-              content="Clear"
-              aria-label="Clear conversation"
-              title="Clear conversation"
-              onClick={clearConversation}
-            />
+            {hasConversation ? (
+              <ButtonComponent
+                cssClass="e-flat e-small cb-assist-clear"
+                content="Clear"
+                aria-label="Clear conversation"
+                title="Clear conversation"
+                onClick={clearConversation}
+              />
+            ) : null}
+            <div className="cb-overflow-wrap">
+              <button
+                type="button"
+                className="cb-icon-btn"
+                aria-label="More CodeBuddy actions"
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                title="More actions"
+                onClick={() => setMenuOpen((o) => !o)}
+              >
+                ⋯
+              </button>
+              {menuOpen ? (
+                <div className="cb-overflow-menu" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setExpanded((e) => !e);
+                      setMenuOpen(false);
+                    }}
+                  >
+                    {expanded ? "Compact height" : "Full height"}
+                  </button>
+                  <button type="button" role="menuitem" onClick={exportChat}>
+                    Export conversation
+                  </button>
+                  {onCollapse ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onCollapse();
+                      }}
+                    >
+                      Hide panel
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
             {onCollapse ? (
               <button
                 type="button"
@@ -302,16 +376,7 @@ export default function CodeBuddyAssistPanel({
             ) : null}
           </div>
         </div>
-        <p className="cb-assist-context">
-          {selectedTicket ? (
-            <>
-              Working on <strong>{selectedTicket.Id}</strong> · {selectedTicket.Title}
-            </>
-          ) : (
-            "Working on the whole board"
-          )}
-        </p>
-        <p className="cb-assist-note">Suggests plans only; board changes wait for your approval.</p>
+        <p className="cb-assist-note">Plans only; board changes require your approval.</p>
       </header>
       <AIAssistViewComponent
         ref={assistRef}
@@ -344,7 +409,7 @@ export default function CodeBuddyAssistPanel({
         contextWindowSettings={{ enable: false }}
         showDisclaimer
         disclaimerContent="CodeBuddy can make mistakes. Review every answer before acting on it."
-        showHeader
+        showHeader={false}
         allowConversationExport
         responseToolbarSettings={RESPONSE_TOOLBAR}
         promptToolbarSettings={PROMPT_TOOLBAR}

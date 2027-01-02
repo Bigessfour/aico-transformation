@@ -710,3 +710,57 @@
 .tk-inline-open {
   margin-top: 0.5rem;
 }
+
+/* ---- UX #46: aligned Notes header + ✦ AI Assist button + dialog overflow safety ---- */
+.tk-modal {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+}
+
+.tk-note-editor {
+  margin-bottom: 8px;
+}
+
+.tk-note-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.tk-note-header label {
+  margin: 0;
+}
+
+.tk-note-host {
+  position: relative;
+  width: 100%;
+}
+
+.tk-inline-open {
+  margin-top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ux-border);
+  background: var(--ux-surface-muted);
+  color: var(--ux-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.tk-inline-open:hover:not(:disabled) {
+  background: var(--ux-hover);
+  border-color: var(--ux-brand);
+}
+
+.tk-inline-open:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
