@@ -82,7 +82,17 @@ export default function TicketNoteEditor({
 
   return (
     <div className="tk-note-editor">
-      <label htmlFor="tk-note-field">Description / notes</label>
+      <div className="tk-note-header">
+        <label htmlFor="tk-note-field">Description / notes</label>
+        <button
+          type="button"
+          className="tk-inline-open"
+          disabled={disabled || busy}
+          onClick={() => inlineRef.current?.showPopup()}
+        >
+          <span aria-hidden="true">✦</span> AI Assist
+        </button>
+      </div>
       <div id="tk-note-field-host" className="tk-note-host">
         <textarea
           id="tk-note-field"
@@ -91,25 +101,17 @@ export default function TicketNoteEditor({
           value={value}
           disabled={disabled || busy}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Rough idea — use Inline AI Assist to turn it into a user story with acceptance criteria"
+          placeholder="Rough idea — use ✦ AI Assist to turn it into a user story with acceptance criteria"
         />
       </div>
       <div className="tk-inline-ai-wrap">
-        <button
-          type="button"
-          className="tk-inline-open"
-          disabled={disabled || busy}
-          onClick={() => inlineRef.current?.showPopup()}
-        >
-          AI Assist
-        </button>
         <InlineAIAssistComponent
           ref={inlineRef}
           cssClass="tk-inline-ai"
           relateTo="#tk-note-field-host"
           locale="en-US"
           placeholder="Describe how CodeBuddy should rewrite this note…"
-          popupWidth="min(440px, 90vw)"
+          popupWidth="min(420px, 85vw)"
           popupHeight="auto"
           zIndex={1200}
           speechToTextSettings={{ enable: false }}

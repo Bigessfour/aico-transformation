@@ -285,3 +285,163 @@ body.e-dark-mode #aico-codebuddy-assist .e-assist-suggestion:hover {
   min-width: 0;
   padding: 4px 8px;
 }
+
+/* ---- UX #46: compact single header, bottom-pinned composer, no vertical void ---- */
+.tk-assist-slot {
+  align-self: flex-start;
+}
+
+.cb-assist-panel {
+  height: min(600px, calc(100vh - 144px));
+  max-height: calc(100vh - 144px);
+  top: 80px;
+}
+
+.cb-assist-panel.cb-assist-expanded {
+  height: calc(100vh - 112px);
+  max-height: calc(100vh - 112px);
+}
+
+.cb-assist-head {
+  padding: 12px 12px 8px;
+  border-bottom: 1px solid var(--ux-border);
+}
+
+.cb-assist-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.cb-assist-head h3 {
+  font-size: 15px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.cb-context-chip {
+  display: inline-block;
+  max-width: 180px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ux-surface-muted);
+  border: 1px solid var(--ux-border);
+  color: var(--ux-text-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cb-context-chip-selected {
+  background: var(--ux-tint);
+  border-color: var(--ux-brand);
+  color: var(--ux-text);
+  font-weight: 500;
+}
+
+.cb-assist-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cb-assist-collapse,
+.cb-icon-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ux-text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cb-assist-collapse:hover,
+.cb-icon-btn:hover {
+  background: var(--ux-hover);
+  color: var(--ux-text);
+}
+
+.cb-overflow-wrap {
+  position: relative;
+}
+
+.cb-overflow-menu {
+  position: absolute;
+  right: 0;
+  top: 36px;
+  min-width: 168px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--ux-surface);
+  border: 1px solid var(--ux-border);
+  box-shadow: var(--ux-shadow-dialog);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cb-overflow-menu button {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ux-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cb-overflow-menu button:hover {
+  background: var(--ux-hover);
+}
+
+/* Pin composer to bottom, welcome + suggestions directly above composer, messages grow upward */
+#aico-codebuddy-assist .e-assist-thread {
+  justify-content: flex-end;
+}
+
+#aico-codebuddy-assist .e-assist-thread-viewport {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow-y: auto;
+}
+
+#aico-codebuddy-assist .e-assist-thread-footer {
+  margin-top: 0;
+  padding-top: 8px;
+  padding-bottom: 12px;
+}
+
+.cb-banner {
+  padding: 8px 8px 4px;
+}
+
+.cb-banner-mark {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+
+.cb-banner h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  line-height: 22px;
+}
