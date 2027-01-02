@@ -7,6 +7,7 @@ import os
 import signal
 import sys
 import threading
+import time
 import traceback
 from pathlib import Path
 
@@ -180,6 +181,58 @@ def handler(event, context):
             signal.signal(signal.SIGALRM, previous)
 
 
+
+def _emit_usage_metric(
+    *,
+    model: str,
+    intent: str,
+    status_code: int,
+    latency_ms: int,
+    usage: dict | None = None,
+    estimated_cost_usd: float = 0.0,
+    error_code: str | None = None,
+) -> None:
+    u = usage or {}
+    in_tok = int(u.get("inputTokens") or 0)
+    out_tok = int(u.get("outputTokens") or 0)
+    tot_tok = int(u.get("totalTokens") or (in_tok + out_tok))
+    is_err = 1 if status_code >= 400 else 0
+    record = {
+        "_aws": {
+            "Timestamp": int(time.time() * 1000),
+            "CloudWatchMetrics": [
+                {
+                    "Namespace": "AICO/CodeBuddy",
+                    "Dimensions": [["Model", "Intent"]],
+                    "Metrics": [
+                        {"Name": "Requests", "Unit": "Count"},
+                        {"Name": "Errors", "Unit": "Count"},
+                        {"Name": "LatencyMs", "Unit": "Milliseconds"},
+                        {"Name": "InputTokens", "Unit": "Count"},
+                        {"Name": "OutputTokens", "Unit": "Count"},
+                        {"Name": "TotalTokens", "Unit": "Count"},
+                        {"Name": "EstimatedCostUsd", "Unit": "None"},
+                    ],
+                }
+            ],
+        },
+        "event": "codebuddy_advise",
+        "Model": model or "unknown",
+        "Intent": intent or "unknown",
+        "statusCode": status_code,
+        "ok": is_err == 0,
+        "Requests": 1,
+        "Errors": is_err,
+        "LatencyMs": int(latency_ms),
+        "InputTokens": in_tok,
+        "OutputTokens": out_tok,
+        "TotalTokens": tot_tok,
+        "EstimatedCostUsd": float(estimated_cost_usd),
+    }
+    if error_code:
+        record["errorCode"] = error_code
+    print(json.dumps(record))
+
 def _handle(event, context):
     origin = _origin(event)
     method = (event.get("requestContext") or {}).get("http", {}).get("method") or event.get("httpMethod", "POST")
@@ -220,23 +273,33 @@ def _handle(event, context):
             if isinstance(m, dict) and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)
         ]
 
+    t0 = time.perf_counter()
+    model_id = os.environ.get("BEDROCK_MODEL_ID", "us.xai.grok-4.7")
+    intent = fields.get("intent") or "ticket-advise"
     try:
+        payload = run_advise(
+            user_text=user_text,
+            skill_name=skill,
+            history=history,
+            stream=False,
+        )
         if fields.get("stream"):
-            # API Gateway HTTP API does not stream Lambda body chunks here; return full payload with flag.
-            payload = run_advise(
-                user_text=user_text,
-                skill_name=skill,
-                history=history,
-                stream=False,
-            )
             payload["streamDelivered"] = False
-            return _json(200, payload, origin)
-
-        payload = run_advise(user_text=user_text, skill_name=skill, history=history, stream=False)
+        latency_ms = int(payload.get("latencyMs") or round((time.perf_counter() - t0) * 1000))
+        _emit_usage_metric(
+            model=str(payload.get("model") or model_id),
+            intent=intent,
+            status_code=200,
+            latency_ms=latency_ms,
+            usage=payload.get("usage"),
+            estimated_cost_usd=float(payload.get("estimatedCostUsd") or 0.0),
+        )
         return _json(200, payload, origin)
     except Exception as err:
-        print("codebuddy-advise error", err)
+        latency_ms = round((time.perf_counter() - t0) * 1000)
+        print("codebuddy-advise error", type(err).__name__)
         if _bedrock_access_denied(err):
+            _emit_usage_metric(model=model_id, intent=intent, status_code=503, latency_ms=latency_ms, error_code="bedrock_access_denied")
             return _json(
                 503,
                 {
@@ -245,5 +308,7 @@ def _handle(event, context):
                 origin,
             )
         if _is_timeout(err):
+            _emit_usage_metric(model=model_id, intent=intent, status_code=504, latency_ms=latency_ms, error_code="timeout")
             return _json(504, {"error": TIMEOUT_MESSAGE, "code": "timeout"}, origin)
+        _emit_usage_metric(model=model_id, intent=intent, status_code=502, latency_ms=latency_ms, error_code=type(err).__name__)
         return _json(502, {"error": "CodeBuddy could not complete the request."}, origin)

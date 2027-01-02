@@ -10,6 +10,7 @@ import {
 } from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
+import * as cloudwatch from "aws-cdk-lib/aws-cloudwatch";
 import * as cognito from "aws-cdk-lib/aws-cognito";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
@@ -217,6 +218,101 @@ export class AicoBackendStack extends cdk.Stack {
       value: this.region,
       exportName: "AicoAwsRegion",
     });
+
+    // #23 CodeBuddy AI usage, cost, and latency dashboard + alarms (EMF namespace AICO/CodeBuddy)
+    const cbDimensions = { Model: bedrockModelId, Intent: "chat" };
+    const cbRequests = new cloudwatch.Metric({
+      namespace: "AICO/CodeBuddy",
+      metricName: "Requests",
+      dimensionsMap: cbDimensions,
+      statistic: "Sum",
+      period: cdk.Duration.minutes(5),
+    });
+    const cbErrors = new cloudwatch.Metric({
+      namespace: "AICO/CodeBuddy",
+      metricName: "Errors",
+      dimensionsMap: cbDimensions,
+      statistic: "Sum",
+      period: cdk.Duration.minutes(5),
+    });
+    const cbLatencyP95 = new cloudwatch.Metric({
+      namespace: "AICO/CodeBuddy",
+      metricName: "LatencyMs",
+      dimensionsMap: cbDimensions,
+      statistic: "p95",
+      period: cdk.Duration.minutes(5),
+    });
+    const cbInputTokens = new cloudwatch.Metric({
+      namespace: "AICO/CodeBuddy",
+      metricName: "InputTokens",
+      dimensionsMap: cbDimensions,
+      statistic: "Sum",
+      period: cdk.Duration.minutes(5),
+    });
+    const cbOutputTokens = new cloudwatch.Metric({
+      namespace: "AICO/CodeBuddy",
+      metricName: "OutputTokens",
+      dimensionsMap: cbDimensions,
+      statistic: "Sum",
+      period: cdk.Duration.minutes(5),
+    });
+    const cbCostUsd = new cloudwatch.Metric({
+      namespace: "AICO/CodeBuddy",
+      metricName: "EstimatedCostUsd",
+      dimensionsMap: cbDimensions,
+      statistic: "Sum",
+      period: cdk.Duration.hours(1),
+    });
+
+    new cloudwatch.Alarm(this, "CodeBuddyChatErrorsAlarm", {
+      alarmName: "aico-codebuddy-chat-errors",
+      metric: cbErrors,
+      threshold: 5,
+      evaluationPeriods: 1,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      alarmDescription: "CodeBuddy chat requests returned 5+ errors in 5 minutes",
+    });
+
+    new cloudwatch.Alarm(this, "CodeBuddyChatLatencyAlarm", {
+      alarmName: "aico-codebuddy-chat-latency-p95",
+      metric: cbLatencyP95,
+      threshold: 18000,
+      evaluationPeriods: 2,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      alarmDescription: "CodeBuddy chat p95 latency exceeded 18s across two 5-minute windows",
+    });
+
+    const usageDashboard = new cloudwatch.Dashboard(this, "CodeBuddyUsageDashboard", {
+      dashboardName: "AicoCodeBuddyUsage",
+    });
+    usageDashboard.addWidgets(
+      new cloudwatch.GraphWidget({
+        title: "CodeBuddy Requests & Errors (5m)",
+        left: [cbRequests, cbErrors],
+        width: 12,
+      }),
+      new cloudwatch.GraphWidget({
+        title: "CodeBuddy Latency p95 (ms)",
+        left: [cbLatencyP95],
+        width: 12,
+      }),
+      new cloudwatch.GraphWidget({
+        title: "CodeBuddy Tokens (5m)",
+        left: [cbInputTokens, cbOutputTokens],
+        width: 12,
+      }),
+      new cloudwatch.GraphWidget({
+        title: "CodeBuddy Estimated Cost USD (1h)",
+        left: [cbCostUsd],
+        width: 12,
+      }),
+    );
+
+    new cdk.CfnOutput(this, "CodeBuddyUsageDashboardName", {
+      value: usageDashboard.dashboardName,
+      description: "CloudWatch dashboard for CodeBuddy token usage, cost, and latency",
+    });
+
     new cdk.CfnOutput(this, "BedrockModelId", {
       value: bedrockModelId,
       description: "Bedrock inference profile used by CodeBuddy Lambda (override via CDK context bedrockModelId)",

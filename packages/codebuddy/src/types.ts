@@ -34,6 +34,12 @@ export interface BoardActionProposal {
   payload: MoveCardPayload | CreateTicketPayload;
 }
 
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+}
+
 export interface TicketAdviceResponse {
   /** Markdown or plain-text plan / next steps for staff review. */
   plan: string;
@@ -41,6 +47,9 @@ export interface TicketAdviceResponse {
   actions?: BoardActionProposal[];
   supportsStreaming?: boolean;
   streamDelivered?: boolean;
+  usage?: TokenUsage;
+  latencyMs?: number;
+  estimatedCostUsd?: number;
 }
 
 export interface CodeBuddyHarness {

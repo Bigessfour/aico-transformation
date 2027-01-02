@@ -60,6 +60,19 @@ const PROMPT_TOOLBAR = {
 
 let approvalSequence = 0;
 
+function formatReplyMeta(res: { model?: string; usage?: { inputTokens: number; outputTokens: number; totalTokens: number }; latencyMs?: number }): string {
+  const parts: string[] = [];
+  if (res.model) parts.push(res.model);
+  if (res.usage && res.usage.totalTokens > 0) {
+    parts.push(res.usage.totalTokens + " tok (" + res.usage.inputTokens + " in / " + res.usage.outputTokens + " out)");
+  }
+  if (typeof res.latencyMs === "number" && res.latencyMs > 0) {
+    parts.push((res.latencyMs / 1000).toFixed(2) + "s");
+  }
+  return parts.length ? "\n\n---\n*" + parts.join(" · ") + "*" : "";
+}
+
+
 export default function CodeBuddyAssistPanel({
   tickets = [],
   selectedTicket,
@@ -206,12 +219,13 @@ export default function CodeBuddyAssistPanel({
         // API Gateway returns the complete answer. Syncfusion reveals it once using its built-in streaming.
         const details = { suggestions: FOLLOW_UPS };
 
+        const replyText = res.plan + formatReplyMeta(res);
         if (actions.length === 0) {
-          writer.addPromptResponse(res.plan, true, details);
+          writer.addPromptResponse(replyText, true, details);
         } else {
           // Tool calls are ignored after a response ends, so request approval before completing it.
           setBusy("approving");
-          writer.addPromptResponse(res.plan || "CodeBuddy proposed the following board changes.", false);
+          writer.addPromptResponse((res.plan || "CodeBuddy proposed the following board changes.") + formatReplyMeta(res), false);
           for (const action of actions) {
             if (controller.signal.aborted) return;
             const server = boardActionServerName(action.type);

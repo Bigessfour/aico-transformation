@@ -105,8 +105,13 @@ def converse_stream(config, messages, on_delta, max_tokens=2048):
     if _is_grok(model_id):
         kwargs['additionalModelRequestFields'] = {'reasoning_effort': 'low'}
     stream = client.converse_stream(**kwargs)
+    usage = None
     for event in stream.get('stream', []):
         if 'contentBlockDelta' in event:
             delta = event['contentBlockDelta'].get('delta', {})
             if 'text' in delta and delta['text']:
                 on_delta(delta['text'])
+        elif 'metadata' in event and isinstance(event['metadata'], dict):
+            if event['metadata'].get('usage'):
+                usage = event['metadata']['usage']
+    return usage
