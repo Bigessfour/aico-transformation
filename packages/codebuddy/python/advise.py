@@ -7,6 +7,7 @@ import re
 import shutil
 import stat
 import tempfile
+import time
 import sys
 from pathlib import Path
 
@@ -72,6 +73,34 @@ def _skill_text(skill_name: str) -> str | None:
     return None
 
 
+
+def _normalize_usage(raw: dict | None) -> dict:
+    if not isinstance(raw, dict):
+        return {"inputTokens": 0, "outputTokens": 0, "totalTokens": 0}
+    inp = int(raw.get("inputTokens") or raw.get("input_tokens") or 0)
+    out = int(raw.get("outputTokens") or raw.get("output_tokens") or 0)
+    tot = int(raw.get("totalTokens") or raw.get("total_tokens") or (inp + out))
+    return {"inputTokens": inp, "outputTokens": out, "totalTokens": tot}
+
+
+def _estimate_cost_usd(usage: dict) -> float:
+    # Default Bedrock Grok estimate ($3 / 1M input, $15 / 1M output), overridable via env.
+    in_rate = float(os.environ.get("CODEBUDDY_INPUT_COST_PER_1M", "3.0"))
+    out_rate = float(os.environ.get("CODEBUDDY_OUTPUT_COST_PER_1M", "15.0"))
+    cost = (usage["inputTokens"] * in_rate + usage["outputTokens"] * out_rate) / 1_000_000.0
+    return round(cost, 6)
+
+
+def _sum_receipt_usage(models_list: list | None) -> dict:
+    inp = out = tot = 0
+    for item in models_list or []:
+        if isinstance(item, dict) and item.get("usage"):
+            u = _normalize_usage(item["usage"])
+            inp += u["inputTokens"]
+            out += u["outputTokens"]
+            tot += u["totalTokens"]
+    return {"inputTokens": inp, "outputTokens": out, "totalTokens": tot}
+
 def run_advise(
     *,
     user_text: str,
@@ -90,6 +119,7 @@ def run_advise(
     if not config.get("model"):
         config["model"] = os.environ.get("BEDROCK_MODEL_ID", "us.xai.grok-4.7")
 
+    t0 = time.perf_counter()
     if stream and on_delta is not None:
         from codebuddy import PROFILE
 
@@ -106,12 +136,14 @@ def run_advise(
             chunks.append(part)
             on_delta(part)
 
-        bedrock_mod.converse_stream(
+        raw_usage = bedrock_mod.converse_stream(
             config,
             [{"role": "system", "content": system}, *messages],
             on_delta=_delta,
             max_tokens=max_tokens,
         )
+        latency_ms = round((time.perf_counter() - t0) * 1000)
+        usage = _normalize_usage(raw_usage)
         full = "".join(chunks)
         plan, actions = parse_board_actions(full)
         if len(plan) > _LIMIT_PLAN:
@@ -121,9 +153,14 @@ def run_advise(
             "model": config["model"],
             "actions": actions,
             "supportsStreaming": True,
+            "usage": usage,
+            "latencyMs": latency_ms,
+            "estimatedCostUsd": _estimate_cost_usd(usage),
         }
 
     result = agent.reply(user_text, history=history, config=config, skill=skill)
+    latency_ms = round((time.perf_counter() - t0) * 1000)
+    usage = _sum_receipt_usage(result.get("models"))
     plan, actions = parse_board_actions(result["text"])
     if len(plan) > _LIMIT_PLAN:
         plan = plan[:_LIMIT_PLAN] + "…"
@@ -132,4 +169,7 @@ def run_advise(
         "model": config["model"],
         "actions": actions,
         "supportsStreaming": True,
+        "usage": usage,
+        "latencyMs": latency_ms,
+        "estimatedCostUsd": _estimate_cost_usd(usage),
     }
