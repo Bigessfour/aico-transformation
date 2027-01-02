@@ -33,6 +33,7 @@ export class AicoBackendStack extends cdk.Stack {
         "http://localhost:5173",
         "http://localhost:4173",
         "https://preview-5cg6--aico-transformation-36y9s9.amplify.app",
+        "https://aico-transformation-36y9s9.amplify.app",
       ];
 
     const bedrockModelId =

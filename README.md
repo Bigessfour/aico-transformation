@@ -45,6 +45,8 @@ npm run check:cdk
 | **Amplify Gen3 static portal** | [docs/hosting-aws-amplify.md](docs/hosting-aws-amplify.md) — `amplify.jsonc`, account `388691194728`, region `us-east-1` |
 | **CDK backend (Cognito + API)** | `infra/cdk/` — same doc |
 
+**Production:** https://aico-transformation-36y9s9.amplify.app
+
 **Preview:** https://preview-5cg6--aico-transformation-36y9s9.amplify.app
 
 Amplify Gen3 build vars: `SYNCFUSION_LICENSE_KEY` (or `VITE_SYNCFUSION_LICENSE_KEY`), `VITE_COGNITO_*`, `VITE_CODEBUDDY_API_URL`. CodeBuddy uses **Bedrock Grok** in Lambda (no xAI API key; see [ADR 0007](docs/adr/0007-codebuddy-bedrock-grok.md)).
