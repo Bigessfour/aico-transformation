@@ -147,3 +147,11 @@ Add a SAML IdP to the **same** Cognito user pool created by CDK (do not reuse St
 Configure `SYNCFUSION_LICENSE_KEY` (mapped to `VITE_SYNCFUSION_LICENSE_KEY` at build time) and the `VITE_COGNITO_*` / `VITE_CODEBUDDY_API_URL` variables in the Amplify Gen3 app settings for this repository — not in GitHub Pages workflows.
 
 No `XAI_API_KEY` is used by this project after Bedrock cutover.
+## Observability
+
+The backend stack `AicoTransformationBackend` writes HTTP API access logs to `/aico/api-gateway/aico-codebuddy-access` (request id, time, method, route, path, status, response length, integration and authorizer errors; no authorization header).
+
+- Dashboard: `AicoApiLambdaObservability` (API count/4xx/5xx, API latency, Lambda errors/throttles, invocations/duration, alarm status).
+- CodeBuddy usage dashboard: `AicoCodeBuddyUsage`.
+- Alarms: `aico-api-5xx`, `aico-github-issues-errors`, `aico-github-issues-throttles`, `aico-codebuddy-advise-errors`, `aico-codebuddy-advise-throttles`.
+- Alarm actions publish to SNS topic `aico-transformation-ops-alerts`, which emails `bigessfour@gmail.com`. The subscription stays pending until that inbox confirms the AWS email.
