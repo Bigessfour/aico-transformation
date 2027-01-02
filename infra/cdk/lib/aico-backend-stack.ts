@@ -11,9 +11,15 @@ import {
 import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import * as cloudwatch from "aws-cdk-lib/aws-cloudwatch";
+import * as cwActions from "aws-cdk-lib/aws-cloudwatch-actions";
 import * as cognito from "aws-cdk-lib/aws-cognito";
+import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as logs from "aws-cdk-lib/aws-logs";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
+import * as sns from "aws-cdk-lib/aws-sns";
+import * as subscriptions from "aws-cdk-lib/aws-sns-subscriptions";
+import type { CfnStage } from "aws-cdk-lib/aws-apigatewayv2";
 import type { Construct } from "constructs";
 import { grantBedrockGrokConverse } from "./bedrock-grok-permissions.js";
 
@@ -312,6 +318,140 @@ export class AicoBackendStack extends cdk.Stack {
       value: usageDashboard.dashboardName,
       description: "CloudWatch dashboard for CodeBuddy token usage, cost, and latency",
     });
+
+
+    // #13 API + Lambda observability: access logs, alarms, dashboard, SNS email
+    const accessLogGroup = new logs.LogGroup(this, "ApiAccessLogs", {
+      logGroupName: "/aico/api-gateway/aico-codebuddy-access",
+      retention: logs.RetentionDays.ONE_MONTH,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+    });
+    accessLogGroup.addToResourcePolicy(
+      new iam.PolicyStatement({
+        principals: [new iam.ServicePrincipal("apigateway.amazonaws.com")],
+        actions: ["logs:CreateLogStream", "logs:PutLogEvents"],
+        resources: [accessLogGroup.logGroupArn],
+      }),
+    );
+    const defaultStage = httpApi.defaultStage?.node.defaultChild as CfnStage | undefined;
+    if (!defaultStage) {
+      throw new Error("HTTP API default stage is required for access logs.");
+    }
+    defaultStage.accessLogSettings = {
+      destinationArn: accessLogGroup.logGroupArn,
+      format: JSON.stringify({
+        requestId: "$context.requestId",
+        requestTime: "$context.requestTime",
+        httpMethod: "$context.httpMethod",
+        routeKey: "$context.routeKey",
+        path: "$context.path",
+        status: "$context.status",
+        responseLength: "$context.responseLength",
+        integrationError: "$context.integrationErrorMessage",
+        authorizerError: "$context.authorizer.error",
+      }),
+    };
+
+    const alertTopic = new sns.Topic(this, "OpsAlertTopic", {
+      topicName: "aico-transformation-ops-alerts",
+      displayName: "AICO Transformation ops alerts",
+    });
+    alertTopic.addSubscription(new subscriptions.EmailSubscription("bigessfour@gmail.com"));
+    const alertAction = new cwActions.SnsAction(alertTopic);
+
+    const alarmDefaults = {
+      evaluationPeriods: 1,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+    };
+    const issuesErrors = new cloudwatch.Alarm(this, "GitHubIssuesErrorsAlarm", {
+      ...alarmDefaults,
+      alarmName: "aico-github-issues-errors",
+      metric: issuesFn.metricErrors({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+      threshold: 1,
+      alarmDescription: "GitHub issues Lambda reported one or more errors in 5 minutes",
+    });
+    const issuesThrottles = new cloudwatch.Alarm(this, "GitHubIssuesThrottlesAlarm", {
+      ...alarmDefaults,
+      alarmName: "aico-github-issues-throttles",
+      metric: issuesFn.metricThrottles({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+      threshold: 1,
+      alarmDescription: "GitHub issues Lambda was throttled in 5 minutes",
+    });
+    const adviseErrors = new cloudwatch.Alarm(this, "CodebuddyAdviseErrorsAlarm", {
+      ...alarmDefaults,
+      alarmName: "aico-codebuddy-advise-errors",
+      metric: adviseFn.metricErrors({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+      threshold: 1,
+      alarmDescription: "CodeBuddy advise Lambda reported one or more errors in 5 minutes",
+    });
+    const adviseThrottles = new cloudwatch.Alarm(this, "CodebuddyAdviseThrottlesAlarm", {
+      ...alarmDefaults,
+      alarmName: "aico-codebuddy-advise-throttles",
+      metric: adviseFn.metricThrottles({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+      threshold: 1,
+      alarmDescription: "CodeBuddy advise Lambda was throttled in 5 minutes",
+    });
+    const api5xx = new cloudwatch.Alarm(this, "Api5xxAlarm", {
+      ...alarmDefaults,
+      alarmName: "aico-api-5xx",
+      metric: httpApi.metricServerError({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+      threshold: 1,
+      alarmDescription: "aico-codebuddy HTTP API returned one or more 5xx responses in 5 minutes",
+    });
+    for (const alarm of [issuesErrors, issuesThrottles, adviseErrors, adviseThrottles, api5xx]) {
+      alarm.addAlarmAction(alertAction);
+    }
+
+    const opsDashboard = new cloudwatch.Dashboard(this, "ApiLambdaDashboard", {
+      dashboardName: "AicoApiLambdaObservability",
+    });
+    opsDashboard.addWidgets(
+      new cloudwatch.GraphWidget({
+        title: "API requests, 4xx, 5xx (5m)",
+        left: [
+          httpApi.metricCount({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+          httpApi.metricClientError({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+          httpApi.metricServerError({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+        ],
+        width: 12,
+      }),
+      new cloudwatch.GraphWidget({
+        title: "API latency p95 (ms)",
+        left: [httpApi.metricLatency({ period: cdk.Duration.minutes(5), statistic: "p95" })],
+        width: 12,
+      }),
+      new cloudwatch.GraphWidget({
+        title: "Lambda errors and throttles (5m)",
+        left: [
+          issuesFn.metricErrors({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+          issuesFn.metricThrottles({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+          adviseFn.metricErrors({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+          adviseFn.metricThrottles({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+        ],
+        width: 12,
+      }),
+      new cloudwatch.GraphWidget({
+        title: "Lambda invocations and duration p95 (5m)",
+        left: [
+          issuesFn.metricInvocations({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+          adviseFn.metricInvocations({ period: cdk.Duration.minutes(5), statistic: "Sum" }),
+        ],
+        right: [
+          issuesFn.metricDuration({ period: cdk.Duration.minutes(5), statistic: "p95" }),
+          adviseFn.metricDuration({ period: cdk.Duration.minutes(5), statistic: "p95" }),
+        ],
+        width: 12,
+      }),
+      new cloudwatch.AlarmStatusWidget({
+        title: "Alarm status",
+        alarms: [api5xx, issuesErrors, issuesThrottles, adviseErrors, adviseThrottles],
+        width: 24,
+      }),
+    );
+
+    new cdk.CfnOutput(this, "ApiAccessLogGroupName", { value: accessLogGroup.logGroupName });
+    new cdk.CfnOutput(this, "OpsAlertTopicArn", { value: alertTopic.topicArn });
+    new cdk.CfnOutput(this, "ApiLambdaDashboardName", { value: opsDashboard.dashboardName });
 
     new cdk.CfnOutput(this, "BedrockModelId", {
       value: bedrockModelId,
