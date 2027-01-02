@@ -633,6 +633,7 @@ export default function TicketKanban({ dataSource }: TicketKanbanProps) {
 
       <div id="aico-codebuddy-panel" className="tk-assist-slot" hidden={!assistOpen}>
         <CodeBuddyAssistPanel
+          tickets={tickets}
           selectedTicket={selected}
           getAuthHeaders={getAuthHeaders}
           authEnabled={authEnabled}
