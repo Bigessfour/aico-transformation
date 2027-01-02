@@ -49,3 +49,10 @@ The portal Kanban starts **empty** until issue **#9** connects GitHub. To wire I
 3. Map Issue labels → ticket **Type**, Project **Status** → column, **Due** → due date, assignees → card display.
 
 Until then, staff can manage truth in GitHub Projects while using the portal demo board for UX review.
+## Portal wiring (Project 12)
+
+The portal backend reads org Project **12** (`AICO Transformation`) over GraphQL with the stored fine-grained token (`Organization permissions → Projects: Read and write`).
+
+- **Priority.** The Project **Priority** field is the source of truth when it is set to `High`, `Medium`, or `Low`. If the field is empty, the portal falls back to a `priority:*` label, then to `Medium`. Cards and the priority filter use this value.
+- **Status.** Issue **status labels** (`status:triage`, `status:to-do`, `status:in-progress`, `status:review`, `status:done`) remain the source of truth for Kanban columns. Moving a card updates the label and, when the issue is on the Project, also sets the Project **Status** field to the same column. A Project Status that differs from the label does not move the card.
+- **New tickets.** Creating a ticket in the portal adds the issue to Project 12 and sets Project Status to the starting column and Priority to `Medium`.

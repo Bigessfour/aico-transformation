@@ -307,10 +307,222 @@ def list_issues(token: str | None) -> list[dict]:
         first = False
         path = _next_link(headers.get("link"))
     issues.sort(key=lambda row: row.get("number") or 0)
+    issues = _apply_project_fields(token, issues)
     _cache["issues"] = issues
     _cache["authenticated"] = bool(token)
     _cache["expires"] = time.time() + CACHE_TTL_SECONDS
     return issues
+
+
+
+PROJECT_OWNER = os.environ.get("GITHUB_PROJECT_OWNER", "codeplatoon-devops")
+PROJECT_NUMBER = int(os.environ.get("GITHUB_PROJECT_NUMBER", "12"))
+_project_meta: dict[str, Any] = {"expires": 0.0, "data": None}
+
+
+def _graphql(token: str, query: str, variables: dict | None = None) -> dict:
+    payload = json.dumps({"query": query, "variables": variables or {}}).encode("utf-8")
+    req = urllib.request.Request("https://api.github.com/graphql", data=payload, method="POST")
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("Authorization", "Bearer " + token)
+    req.add_header("Content-Type", "application/json")
+    req.add_header("User-Agent", "aico-transformation-portal")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as res:
+            parsed = json.loads(res.read().decode("utf-8") or "{}")
+    except urllib.error.HTTPError as err:
+        raise GitHubError(err.code, "GitHub GraphQL request failed.") from err
+    except urllib.error.URLError as err:
+        raise GitHubError(502, "Could not reach GitHub.") from err
+    if not isinstance(parsed, dict):
+        raise GitHubError(502, "GitHub GraphQL returned an unexpected response.")
+    if parsed.get("errors"):
+        message = "GitHub GraphQL returned an error."
+        first = parsed["errors"][0] if isinstance(parsed["errors"], list) and parsed["errors"] else None
+        if isinstance(first, dict) and isinstance(first.get("message"), str):
+            message = first["message"]
+        raise GitHubError(403 if "not accessible" in message.lower() else 502, message)
+    data = parsed.get("data")
+    if not isinstance(data, dict):
+        raise GitHubError(502, "GitHub GraphQL returned no data.")
+    return data
+
+
+def _project_fields(token: str) -> dict | None:
+    now = time.time()
+    if _project_meta["data"] is not None and _project_meta["expires"] > now:
+        return _project_meta["data"]
+    data = _graphql(
+        token,
+        """
+        query($owner: String!, $number: Int!) {
+          organization(login: $owner) {
+            projectV2(number: $number) {
+              id
+              fields(first: 30) {
+                nodes {
+                  ... on ProjectV2SingleSelectField { id name options { id name } }
+                }
+              }
+            }
+          }
+        }
+        """,
+        {"owner": PROJECT_OWNER, "number": PROJECT_NUMBER},
+    )
+    project = ((data.get("organization") or {}).get("projectV2")) or {}
+    if not project.get("id"):
+        return None
+    fields = {}
+    for node in ((project.get("fields") or {}).get("nodes")) or []:
+        if isinstance(node, dict) and node.get("name") in ("Status", "Priority") and node.get("id"):
+            fields[node["name"]] = {
+                "id": node["id"],
+                "options": {opt["name"]: opt["id"] for opt in (node.get("options") or []) if isinstance(opt, dict) and opt.get("name") and opt.get("id")},
+            }
+    meta = {"id": project["id"], "fields": fields}
+    _project_meta["data"] = meta
+    _project_meta["expires"] = now + 300
+    return meta
+
+
+def _project_items(token: str) -> dict[int, dict]:
+    meta = _project_fields(token)
+    if not meta:
+        return {}
+    items: dict[int, dict] = {}
+    cursor = None
+    while True:
+        data = _graphql(
+            token,
+            """
+            query($owner: String!, $number: Int!, $cursor: String) {
+              organization(login: $owner) {
+                projectV2(number: $number) {
+                  items(first: 100, after: $cursor) {
+                    pageInfo { hasNextPage endCursor }
+                    nodes {
+                      id
+                      content { ... on Issue { number } }
+                      fieldValues(first: 20) {
+                        nodes {
+                          ... on ProjectV2ItemFieldSingleSelectValue {
+                            name
+                            field { ... on ProjectV2SingleSelectField { name } }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            """,
+            {"owner": PROJECT_OWNER, "number": PROJECT_NUMBER, "cursor": cursor},
+        )
+        page = (((data.get("organization") or {}).get("projectV2") or {}).get("items")) or {}
+        for node in page.get("nodes") or []:
+            if not isinstance(node, dict):
+                continue
+            content = node.get("content") or {}
+            number = content.get("number")
+            if not isinstance(number, int):
+                continue
+            row = {"itemId": node.get("id"), "priority": None, "status": None}
+            for fv in ((node.get("fieldValues") or {}).get("nodes")) or []:
+                if not isinstance(fv, dict):
+                    continue
+                field = (fv.get("field") or {}).get("name")
+                name = fv.get("name")
+                if field == "Priority" and name in ("High", "Medium", "Low"):
+                    row["priority"] = name
+                if field == "Status" and name in STATUS_LABELS:
+                    row["status"] = name
+            items[number] = row
+        info = page.get("pageInfo") or {}
+        if not info.get("hasNextPage"):
+            break
+        cursor = info.get("endCursor")
+    return items
+
+
+def _apply_project_fields(token: str | None, issues: list[dict]) -> list[dict]:
+    if not token:
+        return issues
+    try:
+        items = _project_items(token)
+    except Exception as err:
+        print("github-issues project read failed", type(err).__name__)
+        return issues
+    for issue in issues:
+        row = items.get(issue.get("number"))
+        if not row:
+            continue
+        if row.get("priority"):
+            issue["priority"] = row["priority"]
+        # Status labels remain the source of truth for Kanban columns.
+        if row.get("status"):
+            issue["projectStatus"] = row["status"]
+    return issues
+
+
+def _set_project_select(token: str, item_id: str, field_name: str, option_name: str) -> None:
+    meta = _project_fields(token)
+    if not meta:
+        return
+    field = (meta.get("fields") or {}).get(field_name) or {}
+    option_id = (field.get("options") or {}).get(option_name)
+    if not field.get("id") or not option_id:
+        return
+    _graphql(
+        token,
+        """
+        mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) {
+          updateProjectV2ItemFieldValue(input: {
+            projectId: $project
+            itemId: $item
+            fieldId: $field
+            value: { singleSelectOptionId: $option }
+          }) { projectV2Item { id } }
+        }
+        """,
+        {"project": meta["id"], "item": item_id, "field": field["id"], "option": option_id},
+    )
+
+
+def _sync_project_item(token: str, issue: dict, status: str | None, priority: str | None, add_if_missing: bool) -> None:
+    try:
+        meta = _project_fields(token)
+        if not meta:
+            return
+        number = issue.get("number")
+        items = _project_items(token)
+        row = items.get(number) if isinstance(number, int) else None
+        item_id = row.get("itemId") if row else None
+        if not item_id and add_if_missing:
+            content_id = issue.get("node_id")
+            if not isinstance(content_id, str) or not content_id:
+                return
+            data = _graphql(
+                token,
+                """
+                mutation($project: ID!, $content: ID!) {
+                  addProjectV2ItemById(input: { projectId: $project, contentId: $content }) {
+                    item { id }
+                  }
+                }
+                """,
+                {"project": meta["id"], "content": content_id},
+            )
+            item_id = (((data.get("addProjectV2ItemById") or {}).get("item")) or {}).get("id")
+        if not item_id:
+            return
+        if status:
+            _set_project_select(token, item_id, "Status", status)
+        if priority:
+            _set_project_select(token, item_id, "Priority", priority)
+    except Exception as err:
+        print("github-issues project sync failed", type(err).__name__)
 
 
 def _ensure_label(token: str, name: str) -> None:
@@ -367,8 +579,11 @@ def create_issue(token: str, body: dict) -> dict:
     )
     if not isinstance(created, dict):
         raise GitHubError(502, "GitHub did not return the created issue.")
+    _sync_project_item(token, created, status, "Medium", True)
+    mapped = map_issue(created)
+    mapped["priority"] = "Medium"
     _invalidate()
-    return map_issue(created)
+    return mapped
 
 
 def update_issue(token: str, number: int, body: dict) -> dict:
@@ -417,8 +632,17 @@ def update_issue(token: str, number: int, body: dict) -> dict:
     _, updated, _ = _github("PATCH", f"/repos/{REPO}/issues/{number}", token, patch)
     if not isinstance(updated, dict):
         raise GitHubError(502, "GitHub did not return the updated issue.")
+    if "status" in body:
+        _sync_project_item(token, updated, body.get("status"), None, True)
+    mapped = map_issue(updated)
+    try:
+        row = _project_items(token).get(number)
+        if row and row.get("priority"):
+            mapped["priority"] = row["priority"]
+    except Exception as err:
+        print("github-issues project priority read failed", type(err).__name__)
     _invalidate()
-    return map_issue(updated)
+    return mapped
 
 
 def _issue_number(path: str) -> int | None:
