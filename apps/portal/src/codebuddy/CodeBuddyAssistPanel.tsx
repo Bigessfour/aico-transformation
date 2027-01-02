@@ -9,11 +9,13 @@ import {
   codeBuddyErrorMessage,
   type BoardActionProposal,
 } from "@aico/codebuddy";
+import { formatBoardContext } from "./boardContext";
 import { createPortalCodeBuddyClient } from "./client";
 import type { Ticket } from "../tickets/types";
 import "./CodeBuddyAssistPanel.css";
 
 export interface CodeBuddyAssistPanelProps {
+  tickets?: Ticket[];
   selectedTicket: Ticket | null;
   getAuthHeaders: () => Promise<Record<string, string>>;
   authEnabled: boolean;
@@ -59,6 +61,7 @@ const PROMPT_TOOLBAR = {
 let approvalSequence = 0;
 
 export default function CodeBuddyAssistPanel({
+  tickets = [],
   selectedTicket,
   getAuthHeaders,
   authEnabled,
@@ -106,11 +109,23 @@ export default function CodeBuddyAssistPanel({
   }, [busy]);
 
   const contextPrefix = useMemo(() => {
+    const boardSummary = formatBoardContext(tickets, 3200);
     if (!selectedTicket) {
-      return "No ticket selected. Answer about the overall Kanban board.";
+      return "No ticket selected. Answer about the overall Kanban board.\n\n" + boardSummary;
     }
-    return "Selected ticket " + selectedTicket.Id + ": " + selectedTicket.Title + " (" + selectedTicket.Status + ", " + selectedTicket.Priority + ").";
-  }, [selectedTicket]);
+    return (
+      "Selected ticket " +
+      selectedTicket.Id +
+      ": " +
+      selectedTicket.Title +
+      " (" +
+      selectedTicket.Status +
+      ", " +
+      selectedTicket.Priority +
+      ").\n\n" +
+      boardSummary
+    );
+  }, [selectedTicket, tickets]);
 
   const onPromptRequest = useCallback(
     async (args: PromptRequestEventArgs) => {
